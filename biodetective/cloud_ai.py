@@ -117,7 +117,22 @@ def _generate_content(
                 arguments["config"] = config
             return client().models.generate_content(**arguments), candidate
         except APIError as exc:
-            if not _is_high_demand(exc) or index == len(candidates) - 1:
+            # Retry a different supported model when the provider reports temporary
+            # unavailability or a model/request-configuration incompatibility.
+            try:
+                status = int(getattr(exc, "code", 0) or 0)
+            except (TypeError, ValueError):
+                status = 0
+            message = str(getattr(exc, "message", "") or exc).lower()
+            auth_or_safety_error = any(term in message for term in (
+                "api key", "api_key", "permission", "safety", "blocked", "prohibited"
+            ))
+            request_model_error = status in {400, 404} and any(term in message for term in (
+                "model", "thinking", "invalid argument", "invalid_argument",
+                "unsupported", "not supported", "unavailable"
+            ))
+            retryable = status == 503 or _is_high_demand(exc) or request_model_error
+            if auth_or_safety_error or not retryable or index == len(candidates) - 1:
                 raise
     raise RuntimeError("No Gemini model was available to answer this request.")
 
