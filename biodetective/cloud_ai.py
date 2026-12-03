@@ -12,7 +12,8 @@ from google import genai
 from google.genai import types
 from google.genai.errors import APIError
 
-from .config import GEMINI_API_KEY, GEMINI_MODEL
+from .config import GEMINI_API_KEY, GEMINI_MODEL, GROQ_API_KEY
+from .groq_ai import GroqUnavailable, generate_content as groq_generate_content
 
 
 MODEL_OPTIONS = [
@@ -112,6 +113,7 @@ def _generate_content(
 ) -> tuple[Any, str]:
     selected = _model(model)
     candidates = [selected] + _CAPACITY_FALLBACKS.get(selected, [])
+    last_error: Exception | None = None
     for index, candidate in enumerate(candidates):
         try:
             arguments: dict[str, Any] = {"model": candidate, "contents": contents}
@@ -119,34 +121,46 @@ def _generate_content(
                 arguments["config"] = config
             return client().models.generate_content(**arguments), candidate
         except APIError as exc:
-            # Retry a different supported model when the provider reports temporary
-            # unavailability or a model/request-configuration incompatibility.
             try:
                 status = int(getattr(exc, "code", 0) or 0)
             except (TypeError, ValueError):
                 status = 0
             message = str(getattr(exc, "message", "") or exc).lower()
-            auth_or_safety_error = any(term in message for term in (
-                "api key", "api_key", "permission", "safety", "blocked", "prohibited"
-            ))
+            safety_error = any(term in message for term in ("safety", "blocked", "prohibited"))
             request_model_error = status in {400, 404} and any(term in message for term in (
                 "model", "thinking", "invalid argument", "invalid_argument",
                 "unsupported", "not supported", "unavailable"
             ))
-            retryable = status == 503 or _is_high_demand(exc) or request_model_error
+            retryable = status in {429, 503} or request_model_error
             _LOGGER.warning("Gemini request failed: model=%s status=%s message=%s", candidate, status, message[:180])
-            if auth_or_safety_error or not retryable or index == len(candidates) - 1:
-                raise
-        else:
-            if candidate != selected:
-                _LOGGER.info("Gemini fallback succeeded: selected=%s used=%s", selected, candidate)
-    raise RuntimeError("No Gemini model was available to answer this request.")
+            last_error = exc
+            if safety_error or (not retryable and index < len(candidates) - 1):
+                break
+            if retryable and index < len(candidates) - 1:
+                continue
+            break
+        except Exception as exc:
+            _LOGGER.warning("Gemini transport failed: %s", type(exc).__name__)
+            last_error = exc
+            break
 
+    if GROQ_API_KEY:
+        try:
+            response, used_model = groq_generate_content(contents, config)
+            _LOGGER.info("Groq fallback succeeded: model=%s", used_model.removeprefix("groq:"))
+            return response, used_model
+        except GroqUnavailable as exc:
+            _LOGGER.warning("Groq fallback unavailable: %s", str(exc)[:180])
+            if last_error is None:
+                raise
+    if last_error is not None:
+        raise last_error
+    raise RuntimeError("No configured AI model was available to answer this request.")
 
 def _fallback_notice(selected: str, used: str) -> str | None:
     if used == selected:
         return None
-    return f"{_model_label(selected)} was busy, so this response used {_model_label(used)}."
+    return f"{_model_label(selected)} was unavailable, so this response used {_model_label(used)}."
 
 
 def response_text(
