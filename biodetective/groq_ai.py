@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 from types import SimpleNamespace
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
@@ -10,6 +11,7 @@ from urllib.request import Request, urlopen
 from .config import GROQ_API_KEY, GROQ_MODEL
 
 _BASE_URL = "https://api.groq.com/openai/v1"
+_LOGGER = logging.getLogger(__name__)
 
 
 class GroqUnavailable(RuntimeError):
@@ -67,10 +69,14 @@ def model_available() -> bool:
         return False
     try:
         result = _request("/models")
-        return any(item.get("id") == GROQ_MODEL for item in result.get("data", []))
-    except Exception:
+        available = [str(item.get("id", "")) for item in result.get("data", []) if isinstance(item, dict)]
+        matched = GROQ_MODEL in available
+        if not matched:
+            _LOGGER.warning("Groq preflight miss: requested=%s count=%s sample=%s", GROQ_MODEL, len(available), available[:8])
+        return matched
+    except Exception as exc:
+        _LOGGER.warning("Groq preflight failed: type=%s detail=%s", type(exc).__name__, str(exc)[:160])
         return False
-
 
 def generate_content(contents, config=None):
     prompt = _text_from_contents(contents)
