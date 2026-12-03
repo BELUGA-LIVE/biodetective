@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import re
 from threading import Lock
 from typing import Any
@@ -36,6 +37,7 @@ class AIConfigurationError(RuntimeError):
 
 _CLIENT: genai.Client | None = None
 _CLIENT_LOCK = Lock()
+_LOGGER = logging.getLogger(__name__)
 
 
 def client() -> genai.Client:
@@ -132,8 +134,12 @@ def _generate_content(
                 "unsupported", "not supported", "unavailable"
             ))
             retryable = status == 503 or _is_high_demand(exc) or request_model_error
+            _LOGGER.warning("Gemini request failed: model=%s status=%s message=%s", candidate, status, message[:180])
             if auth_or_safety_error or not retryable or index == len(candidates) - 1:
                 raise
+        else:
+            if candidate != selected:
+                _LOGGER.info("Gemini fallback succeeded: selected=%s used=%s", selected, candidate)
     raise RuntimeError("No Gemini model was available to answer this request.")
 
 
