@@ -134,7 +134,18 @@ def _generate_content(
             retryable = status in {429, 503} or request_model_error
             _LOGGER.warning("Gemini request failed: model=%s status=%s message=%s", candidate, status, message[:180])
             last_error = exc
-            if safety_error or (not retryable and index < len(candidates) - 1):
+            if safety_error:
+                break
+            # On a busy or quota-limited primary, try the configured independent
+            # provider before dropping to faster, lower-capability Gemini variants.
+            if retryable and candidate == selected and GROQ_API_KEY:
+                try:
+                    groq_response, groq_model = groq_generate_content(contents, config)
+                    _LOGGER.info("Groq fallback succeeded: model=%s", groq_model.removeprefix("groq:"))
+                    return groq_response, groq_model
+                except GroqUnavailable as groq_exc:
+                    _LOGGER.warning("Groq fallback unavailable: %s", str(groq_exc)[:180])
+            if not retryable and index < len(candidates) - 1:
                 break
             if retryable and index < len(candidates) - 1:
                 continue
