@@ -18,7 +18,7 @@ from starlette.datastructures import UploadFile as StarletteUploadFile
 from . import APP_NAME, APP_VERSION
 from .cloud_ai import ALLOWED_MODELS, ALLOWED_REASONING, MODEL_OPTIONS, AIConfigurationError, response_text, transcribe
 from .cloud_pipeline import investigate_claim, investigation_markdown
-from .config import GEMINI_API_KEY, GEMINI_MODEL, MAX_FILE_TEXT_CHARS, MAX_UPLOAD_BYTES
+from .config import GEMINI_API_KEY, GEMINI_MODEL, GROQ_API_KEY, GROQ_MODEL, MAX_FILE_TEXT_CHARS, MAX_UPLOAD_BYTES
 from .web_research import search_literature
 
 
@@ -38,8 +38,9 @@ def health() -> dict[str, Any]:
     return {
         "app": APP_NAME,
         "version": APP_VERSION,
-        "ai_configured": bool(GEMINI_API_KEY),
-        "provider": "Google Gemini",
+        "ai_configured": bool(GEMINI_API_KEY or GROQ_API_KEY),
+        "provider": "Google Gemini with Groq fallback",
+        "providers": {"gemini_configured": bool(GEMINI_API_KEY), "groq_configured": bool(GROQ_API_KEY), "groq_model": GROQ_MODEL if GROQ_API_KEY else None},
         "model": GEMINI_MODEL,
         "model_options": MODEL_OPTIONS,
         "literature_sources": ["Europe PMC / PubMed", "OpenAlex", "Crossref"],
@@ -189,10 +190,10 @@ async def chat(request: Request) -> dict[str, Any]:
         raise HTTPException(status_code=400, detail="Write a message before sending.")
     if len(message) > 12000:
         raise HTTPException(status_code=413, detail="Messages are limited to 12,000 characters.")
-    if not GEMINI_API_KEY:
+    if not (GEMINI_API_KEY or GROQ_API_KEY):
         raise HTTPException(
             status_code=503,
-            detail="Gemini is not configured. Create a Gemini API key in Google AI Studio, add GEMINI_API_KEY to the project .env.local file, and restart BioDetective.",
+            detail="No AI provider is configured. Add GEMINI_API_KEY or GROQ_API_KEY to the environment and restart BioDetective.",
         )
     try:
         file_text, filenames = await _extract_uploads([part for part in form.getlist("files") if isinstance(part, StarletteUploadFile)])
