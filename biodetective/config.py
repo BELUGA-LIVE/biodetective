@@ -21,3 +21,6 @@ GEMINI_MODEL = _requested_gemini_model if _requested_gemini_model in {
 MAX_UPLOAD_BYTES = 12 * 1024 * 1024
 MAX_FILE_TEXT_CHARS = 48_000
 
+
+GROQ_API_KEY = os.getenv("GROQ_API_KEY", "").strip()
+GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b").strip()
