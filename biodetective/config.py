@@ -14,10 +14,10 @@ load_dotenv(PROJECT_ROOT / ".env")
 
 
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
-_requested_gemini_model = os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip()
+_requested_gemini_model = os.getenv("GEMINI_MODEL", "gemini-3.5-flash").strip()
 GEMINI_MODEL = _requested_gemini_model if _requested_gemini_model in {
     "gemini-3.8-flash", "gemini-3.5-flash", "gemini-3.1-flash-lite"
-} else "gemini-3.8-flash"
+} else "gemini-3.5-flash"
 MAX_UPLOAD_BYTES = 12 * 1024 * 1024
 MAX_FILE_TEXT_CHARS = 48_000
 
