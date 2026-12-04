@@ -19,7 +19,7 @@ from . import APP_NAME, APP_VERSION
 from .cloud_ai import ALLOWED_MODELS, ALLOWED_REASONING, MODEL_OPTIONS, AIConfigurationError, AIProviderError, response_text, transcribe
 from .cloud_pipeline import investigate_claim, investigation_markdown
 from .config import GEMINI_API_KEY, GEMINI_MODEL, GROQ_API_KEY, GROQ_MODEL, MAX_FILE_TEXT_CHARS, MAX_UPLOAD_BYTES
-from .web_research import search_literature
+from .web_research import literature_cache_stats, search_literature
 
 
 STATIC_DIR = os.path.join(os.path.dirname(__file__), "static")
@@ -44,6 +44,7 @@ def health() -> dict[str, Any]:
         "model": GEMINI_MODEL,
         "model_options": MODEL_OPTIONS,
         "literature_sources": ["Europe PMC / PubMed", "OpenAlex", "Crossref"],
+        "literature_cache": literature_cache_stats(),
     }
 
 
