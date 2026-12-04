@@ -110,16 +110,45 @@ def pilot_bes(evidence: list[dict[str, Any]]) -> dict[str, Any]:
         weight *= DIRECTNESS_WEIGHT.get(item.get("directness", "unclear"), 0.25)
         weights[polarity] += weight
     classified_weight = weights["supporting"] + weights["contradicting"]
+    classified_records = counts["supporting"] + counts["contradicting"]
     score = round(100 * weights["supporting"] / classified_weight) if classified_weight else None
     return {
         "score": score,
         "supporting": counts["supporting"],
         "contradicting": counts["contradicting"],
         "insufficient": counts["insufficient"],
+        "classified_records": classified_records,
+        "retrieved_records": len(evidence),
         "support_weight": round(weights["supporting"], 3),
         "contradiction_weight": round(weights["contradicting"], 3),
         "label": "Uncalibrated weighted share of retrieved classified records; not a truth probability.",
     }
+
+
+def scientific_verdict(evidence: list[dict[str, Any]], retrieved_count: int) -> dict[str, str]:
+    """Assign a cautious screening label; never interpret it as biological truth."""
+    counts = Counter(item.get("polarity", "insufficient") for item in evidence)
+    if counts["supporting"] and counts["contradicting"]:
+        code = "mixed"
+        label = "Mixed evidence"
+        summary = "Retrieved records include both potentially supportive and contradictory findings. Review models, interventions, and methods in context."
+    elif counts["supporting"]:
+        code = "support_detected"
+        label = "Provisional support detected"
+        summary = "Some retrieved records were model-classified as potentially supportive. This is a provisional screen of a non-exhaustive sample."
+    elif counts["contradicting"]:
+        code = "contradiction_detected"
+        label = "Provisional contradiction detected"
+        summary = "Some retrieved records were model-classified as potentially contradictory. Verify their context and methods in the original papers."
+    elif retrieved_count:
+        code = "inconclusive"
+        label = "Inconclusive"
+        summary = "Retrieved records do not resolve the claim from their available abstracts and metadata."
+    else:
+        code = "insufficient_evidence"
+        label = "Insufficient evidence"
+        summary = "No candidate records were retrieved. The literature search is incomplete, so this is not evidence against the claim."
+    return {"code": code, "label": label, "summary": summary}
 
 
 def _classify(
@@ -293,17 +322,8 @@ def investigate_claim(
     provider_notices = list(dict.fromkeys(
         notice for notice in (analysis.get("_provider_notice"), synthesis.get("_provider_notice")) if notice
     ))
-    counts = Counter(item.get("polarity", "insufficient") for item in evidence)
-    if not evidence:
-        assessment = "No candidate records were retrieved. The literature search is incomplete, so this is not evidence against the claim."
-    elif counts["supporting"] and counts["contradicting"]:
-        assessment = "The retrieved candidate records include both supporting and contradictory findings. Review their models, interventions, and methods in context."
-    elif counts["supporting"]:
-        assessment = "Some retrieved records were classified as potentially supportive. This is a provisional screen of a non-exhaustive sample."
-    elif counts["contradicting"]:
-        assessment = "Some retrieved records were classified as potentially contradictory. Verify their context and methods in the original papers."
-    else:
-        assessment = "The retrieved records do not resolve the claim from their available abstracts and metadata."
+    verdict = scientific_verdict(evidence, len(articles))
+    assessment = verdict["summary"]
 
     linked = [item for item in relationships if item.get("linked_records", 0)]
     weakest = min(linked, key=lambda item: (item.get("supporting", 0) - item.get("contradicting", 0), item.get("linked_records", 0))) if linked else None
@@ -322,6 +342,7 @@ def investigate_claim(
         "strongest_relationship": strongest,
         "weakest_relationship": weakest,
         "assessment": assessment,
+        "verdict": verdict,
         "summary": synthesis["summary"],
         "major_uncertainty": synthesis["major_uncertainty"],
         "next_validation": synthesis["next_validation"],
@@ -339,13 +360,15 @@ def investigation_markdown(result: dict[str, Any]) -> str:
     lines.extend([
         "## Evidence assessment",
         "",
+        f"**Screening verdict:** {result.get('verdict', {}).get('label', 'Inconclusive')}",
+        "",
         result.get("assessment", ""),
         "",
         result.get("summary", ""),
         "",
         f"**Candidate records:** {len(result.get('articles', []))} · **Supporting:** {bes.get('supporting', 0)} · **Contradictory:** {bes.get('contradicting', 0)} · **Insufficient:** {bes.get('insufficient', 0)}",
         "",
-        f"**Pilot BES:** {bes.get('score') if bes.get('score') is not None else 'Unscored'} / 100 — {bes.get('label', '')}",
+        f"**Pilot BES:** {bes.get('score') if bes.get('score') is not None else 'Unscored'} / 100 — {bes.get('label', '')} ({bes.get('classified_records', 0)} classified out of {len(result.get('articles', []))} retrieved candidates)",
         "",
         "## Competing hypotheses",
         "",
