@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Explore public compound records and molecular descriptors through BioDetective and DrugForge.">
+  <title>DrugForge workspace · BioDetective</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/app.css?v=0.4.3">
+  <link rel="stylesheet" href="/static/drugforge.css?v=0.4.3">
+  <script src="/static/drugforge.js?v=0.4.3" defer></script>
+</head>
+<body>
+  <main class="dfx-shell">
+    <header class="dfx-topbar">
+      <a class="dfx-brand" href="/" aria-label="Back to BioDetective"><span class="dfx-mark">B</span><span>BioDetective <i>/</i> DrugForge</span></a>
+      <div class="dfx-nav">
+        <a href="/">Research chat <span aria-hidden="true">→</span></a>
+        <a href="https://drugforge.onrender.com/" target="_blank" rel="noopener noreferrer">Full DrugForge <span aria-hidden="true">↗</span></a>
+        <button id="dfxTheme" class="icon-button" type="button" aria-label="Toggle appearance" title="Toggle appearance">◐</button>
+      </div>
+    </header>
+
+    <section class="dfx-content">
+      <div class="dfx-hero">
+        <div class="dfx-kicker"><span></span> COMPUTATIONAL COMPOUND EXPLORER</div>
+        <h1>Start with the molecule.<br><em>Follow the evidence.</em></h1>
+        <p>Look up a compound in PubChem and ChEMBL, inspect available descriptors, then draft a literature question for BioDetective.</p>
+      </div>
+
+      <section class="dfx-search-card" aria-labelledby="searchTitle">
+        <div class="dfx-search-heading">
+          <div><div class="dfx-overline">DRUGFORGE LOOKUP</div><h2 id="searchTitle">Find a compound</h2></div>
+          <span class="dfx-source-badge">PubChem + ChEMBL</span>
+        </div>
+        <form id="compoundForm">
+          <label for="compoundQuery">Compound name or SMILES</label>
+          <div class="dfx-controls">
+            <input id="compoundQuery" name="query" type="search" maxlength="1200" placeholder="Try aspirin or a SMILES string" autocomplete="off" required>
+            <select id="queryType" aria-label="Input type"><option>Auto-detect</option><option>Name</option><option>SMILES</option></select>
+            <button id="searchButton" type="submit"><span>Search records</span><b aria-hidden="true">→</b></button>
+          </div>
+          <p class="dfx-search-note">Search terms go to the public PubChem and ChEMBL services through DrugForge. This lookup does not call Gemini or Groq.</p>
+        </form>
+      </section>
+
+      <div id="searchStatus" class="dfx-status" role="status" aria-live="polite" hidden></div>
+      <section id="searchResults" class="dfx-results" aria-label="Compound search results" aria-live="polite"></section>
+
+      <section class="dfx-limits">
+        <div class="dfx-limit-icon" aria-hidden="true">i</div>
+        <div><strong>Research limits</strong><p>Descriptors and an RDKit conformer do not establish target binding, potency, selectivity, safety, or clinical benefit. ChEMBL assay values depend on study conditions. Optional ADMET prediction and other advanced tools remain in the full DrugForge workspace and require a separate user action.</p></div>
+      </section>
+      <footer class="dfx-footer"><span>BioDetective × DrugForge</span><span>Evidence first. Predictions need validation.</span></footer>
+    </section>
+  </main>
+</body>
+</html>

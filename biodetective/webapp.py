@@ -20,6 +20,7 @@ from .cloud_ai import ALLOWED_MODELS, ALLOWED_REASONING, MODEL_OPTIONS, AIConfig
 from .cloud_pipeline import investigate_claim, investigation_markdown
 from .config import GEMINI_API_KEY, GEMINI_MODEL, GROQ_API_KEY, GROQ_MODEL, MAX_FILE_TEXT_CHARS, MAX_UPLOAD_BYTES
 from .web_research import literature_cache_stats, search_literature
+from .drugforge_api import DrugForgeError, load_activities, search_compound
 
 
 STATIC_DIR = os.path.join(os.path.dirname(__file__), "static")
@@ -31,6 +32,52 @@ app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 @app.get("/", include_in_schema=False)
 def home() -> FileResponse:
     return FileResponse(TEMPLATE_PATH, media_type="text/html")
+
+
+@app.get("/drugforge", include_in_schema=False)
+def drugforge_workspace() -> FileResponse:
+    path = os.path.join(os.path.dirname(__file__), "templates", "drugforge.html")
+    return FileResponse(path, media_type="text/html")
+
+
+@app.post("/api/drugforge/search")
+async def drugforge_search(request: Request) -> dict[str, Any]:
+    try:
+        payload = await request.json()
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail="The compound search request was malformed.") from exc
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=400, detail="The compound search request was malformed.")
+    query = str(payload.get("query", "")).strip()
+    query_type = str(payload.get("query_type", "Auto-detect")).strip()
+    try:
+        return await run_in_threadpool(
+            search_compound,
+            query,
+            query_type,
+            request.headers.get("cf-connecting-ip"),
+        )
+    except DrugForgeError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+
+
+@app.post("/api/drugforge/activities")
+async def drugforge_activities(request: Request) -> dict[str, Any]:
+    try:
+        payload = await request.json()
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail="The assay search request was malformed.") from exc
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=400, detail="The assay search request was malformed.")
+    chembl_id = str(payload.get("chembl_id", "")).strip()
+    try:
+        return await run_in_threadpool(
+            load_activities,
+            chembl_id,
+            request.headers.get("cf-connecting-ip"),
+        )
+    except DrugForgeError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
 
 
 @app.get("/api/health")
@@ -321,4 +368,5 @@ def transcribe_audio(audio: UploadFile) -> dict[str, str]:
     if not transcript:
         raise HTTPException(status_code=422, detail="No speech was detected. Please try again.")
     return {"text": transcript}
+
 

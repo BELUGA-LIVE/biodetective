@@ -797,6 +797,15 @@
   setTheme(savedTheme);
   updateModelLabel();
   updateMode("chat");
+  const researchCompound = new URLSearchParams(window.location.search).get("research_compound");
+  if (researchCompound) {
+    const compound = researchCompound.replace(/\s+/g, " ").trim().slice(0, 240);
+    if (compound) {
+      elements.prompt.value = "Find and summarize published biological and pharmacological evidence about " + compound + ". Prioritize peer-reviewed literature, distinguish preclinical from clinical evidence, cite the source records, and state important limitations. Do not infer safety or efficacy from molecular descriptors alone.";
+      resizePrompt();
+      showToast("A literature question is drafted. Review it and choose Send when ready.", false);
+    }
+  }
   renderConversationList();
   renderMessages();
   checkHealth();

@@ -32,7 +32,9 @@ Keep `.env.local` private and out of source control. The default model, Gemini 3
 
 ## Drug discovery workspace
 
-The sidebar includes a link to [DrugForge](https://drugforge.onrender.com/), BioDetective's separate computational compound exploration app. This opens the existing DrugForge service in a new tab. Compound inputs and results are not sent back to BioDetective automatically.
+The sidebar opens BioDetective's integrated DrugForge workspace. It proxies compound lookups to the existing [DrugForge](https://drugforge.onrender.com/) service, which retrieves public records from PubChem and ChEMBL and may return basic RDKit molecular descriptors and a generated conformer. ChEMBL assay records can be loaded by an explicit click. A separate button drafts a literature question in BioDetective; it never sends that question automatically. Advanced DrugForge tools remain available in the full service.
+
+Compound search terms and ChEMBL record identifiers are sent from the BioDetective server to DrugForge and the public databases it contacts. Compound lookup and assay retrieval do not call Gemini or Groq. The optional Deep-PK ADMET workflow is not triggered by this integrated page; it remains an explicit action in the full DrugForge service. Set `DRUGFORGE_URL` only when deploying against a different HTTPS DrugForge service; the public service URL is the default.
 
 ## What it does
 
@@ -60,4 +62,5 @@ Search coverage is not exhaustive. Retrieved records are candidates, not proof. 
 - Browser JavaScript handles chat history, theme switching, attachments, and microphone capture.
 
 BioDetective is an application and research workflow built around hosted AI models; it does not claim to train a foundation model from scratch. The old Windows desktop entry point is no longer used by `main.py`.
+
 
