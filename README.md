@@ -54,6 +54,12 @@ Messages, extracted text from attached documents, and microphone recordings sele
 
 Search coverage is not exhaustive. Retrieved records are candidates, not proof. Automated classifications can misread abstracts and require expert review. BES is an uncalibrated weighted share among retrieved classified records; it is not a truth probability or a validated scientific measure. BioDetective does not replace expert judgment or provide clinical advice. See the [scientific specification](docs/BIODETECTIVE_SCIENTIFIC_SPEC.md).
 
+## Operations and resource transparency
+
+`GET /api/health` includes process-local successful request counts by provider, average response latency, and token counts only when the provider reports them. These aggregate counters do not store prompts, API keys, visitor identities, or individual request histories. They reset when a service process restarts and remain separate for each Render service instance. Infrastructure energy and water estimates are intentionally unavailable until the hosting and model providers supply documented, attributable data; BioDetective does not infer those figures from token counts.
+
+The `/conference-demo` page is a prepared, source-linked evidence snapshot. It makes no AI call and does not represent a live literature search or generated scientific verdict.
+
 ## Architecture
 
 - Python 3 + FastAPI serves the application and keeps the API key server-side.
