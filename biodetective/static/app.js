@@ -329,6 +329,21 @@
     headerActions.appendChild(exportButton); header.appendChild(headerActions);
     panel.appendChild(header);
 
+    const verdict = data.verdict || {};
+    const verdictTone = {
+      support_detected: "support",
+      contradiction_detected: "conflict",
+      mixed: "mixed",
+      inconclusive: "uncertain",
+      insufficient_evidence: "uncertain",
+    }[verdict.code] || "uncertain";
+    const verdictCard = document.createElement("div");
+    verdictCard.className = "verdict-callout " + verdictTone;
+    verdictCard.setAttribute("role", "status");
+    verdictCard.appendChild(textElement("strong", "", "Screening verdict · " + (verdict.label || "Inconclusive")));
+    verdictCard.appendChild(textElement("p", "", verdict.summary || data.assessment || "Review the candidate sources and study limitations."));
+    panel.appendChild(verdictCard);
+
     const evidence = data.bes || {};
     const stats = document.createElement("div");
     stats.className = "evidence-stats";
@@ -336,14 +351,22 @@
     panel.appendChild(stats);
 
     const score = Number.isFinite(evidence.score) ? evidence.score : null;
+    const classifiedCount = Number.isFinite(evidence.classified_records)
+      ? evidence.classified_records
+      : (evidence.supporting || 0) + (evidence.contradicting || 0);
+    const retrievedCount = Number.isFinite(data.retrieved_count) ? data.retrieved_count : evidence.retrieved_records || 0;
     const scoreLine = document.createElement("div");
     scoreLine.className = "score-line";
-    scoreLine.append(textElement("strong", "", "Pilot evidence share"), textElement("span", "", score === null ? "Not scored" : score + " / 100"));
+    scoreLine.append(
+      textElement("strong", "", "Pilot BES · weighted share"),
+      textElement("span", "", score === null ? "Not scored" : score + "% of classifiable records")
+    );
     panel.appendChild(scoreLine);
-    const track = document.createElement("div"); track.className = "score-track";
-    const fill = document.createElement("div"); fill.className = "score-fill"; fill.style.width = (score === null ? 0 : Math.max(0, Math.min(100, score))) + "%";
-    track.appendChild(fill); panel.appendChild(track);
-    panel.appendChild(textElement("p", "uncalibrated-note", "Weighted share among retrieved records classified as supporting or contradictory. It is uncalibrated and is not a probability that the claim is true."));
+    panel.appendChild(textElement(
+      "p",
+      "uncalibrated-note",
+      classifiedCount + " of " + retrievedCount + " retrieved records were classified as supportive or contradictory. Insufficient records are excluded from this prototype score; it is uncalibrated and is not a probability that the claim is true."
+    ));
 
     const relationships = Array.isArray(data.relationship_assessments) ? data.relationship_assessments : [];
     if (relationships.length) {
