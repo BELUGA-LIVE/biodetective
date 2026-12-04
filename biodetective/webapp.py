@@ -55,7 +55,6 @@ async def drugforge_search(request: Request) -> dict[str, Any]:
             search_compound,
             query,
             query_type,
-            request.headers.get("cf-connecting-ip"),
         )
     except DrugForgeError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
@@ -74,7 +73,6 @@ async def drugforge_activities(request: Request) -> dict[str, Any]:
         return await run_in_threadpool(
             load_activities,
             chembl_id,
-            request.headers.get("cf-connecting-ip"),
         )
     except DrugForgeError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc

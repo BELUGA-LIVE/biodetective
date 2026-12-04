@@ -27,16 +27,16 @@ class DrugForgeBridgeTests(unittest.TestCase):
         self.assertTrue(webapp.drugforge_workspace().path.endswith("drugforge.html"))
 
     @patch("biodetective.drugforge_api.urlopen")
-    def test_search_posts_query_and_forwards_valid_visitor_ip(self, urlopen):
+    def test_search_posts_query_without_spoofing_cloudflare_headers(self, urlopen):
         expected = {"query": "aspirin", "pubchem": {"status": "found"}}
         urlopen.return_value = FakeResponse(json.dumps(expected).encode())
 
-        result = search_compound(" aspirin ", "Name", "203.0.113.7")
+        result = search_compound(" aspirin ", "Name")
 
         self.assertEqual(result, expected)
         request = urlopen.call_args.args[0]
         self.assertEqual(request.full_url, "https://drugforge.onrender.com/api/search")
-        self.assertEqual(request.get_header("Cf-connecting-ip"), "203.0.113.7")
+        self.assertIsNone(request.get_header("Cf-connecting-ip"))
         self.assertEqual(json.loads(request.data), {"query": "aspirin", "query_type": "Name"})
         self.assertEqual(urlopen.call_args.kwargs["timeout"], 75)
 

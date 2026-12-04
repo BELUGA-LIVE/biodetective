@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import ipaddress
 import json
 import logging
 import os
@@ -26,16 +25,7 @@ class DrugForgeError(Exception):
         self.detail = detail
 
 
-def _client_ip(value: str | None) -> str | None:
-    if not value:
-        return None
-    try:
-        return str(ipaddress.ip_address(value.strip()))
-    except ValueError:
-        return None
-
-
-def _post_json(path: str, payload: dict[str, str], client_ip: str | None) -> dict[str, Any]:
+def _post_json(path: str, payload: dict[str, str]) -> dict[str, Any]:
     """Make a bounded JSON request to the fixed public DrugForge service."""
     base_url = os.environ.get("DRUGFORGE_URL", DEFAULT_DRUGFORGE_URL).strip().rstrip("/")
     if not base_url.startswith("https://"):
@@ -46,11 +36,6 @@ def _post_json(path: str, payload: dict[str, str], client_ip: str | None) -> dic
         "Accept": "application/json",
         "User-Agent": "BioDetective/0.4 DrugForge bridge",
     }
-    forwarded_ip = _client_ip(client_ip)
-    if forwarded_ip:
-        # Render's Cloudflare edge supplies this header for the public request.
-        # DrugForge uses it for per-visitor rate limiting behind its own proxy.
-        headers["CF-Connecting-IP"] = forwarded_ip
     request = Request(f"{base_url}{path}", data=body, headers=headers, method="POST")
 
     result: Any = None
@@ -67,7 +52,8 @@ def _post_json(path: str, payload: dict[str, str], client_ip: str | None) -> dic
                 _LOGGER.info("DrugForge returned HTTP %s; retrying once after a short delay", exc.code)
                 time.sleep(5)
                 continue
-            _LOGGER.warning("DrugForge request %s returned HTTP %s", path, exc.code)
+            server = exc.headers.get("Server", "unknown") if exc.headers else "unknown"
+            _LOGGER.warning("DrugForge request %s returned HTTP %s (server=%s)", path, exc.code, server)
             if exc.code == 429:
                 raise DrugForgeError(429, "DrugForge reached its public lookup limit. Please retry later.") from exc
             if exc.code in {400, 413, 422}:
@@ -92,7 +78,6 @@ def _post_json(path: str, payload: dict[str, str], client_ip: str | None) -> dic
 def search_compound(
     query: str,
     query_type: str = "Auto-detect",
-    client_ip: str | None = None,
 ) -> dict[str, Any]:
     """Resolve a name or SMILES through DrugForge without sending it to an LLM."""
     query = str(query or "").strip()
@@ -103,12 +88,12 @@ def search_compound(
     if query_type not in {"Auto-detect", "Name", "SMILES"}:
         raise DrugForgeError(400, "Choose Auto-detect, compound name, or SMILES input.")
 
-    return _post_json("/api/search", {"query": query, "query_type": query_type}, client_ip)
+    return _post_json("/api/search", {"query": query, "query_type": query_type})
 
 
-def load_activities(chembl_id: str, client_ip: str | None = None) -> dict[str, Any]:
+def load_activities(chembl_id: str) -> dict[str, Any]:
     """Retrieve selected public ChEMBL assay records through DrugForge."""
     normalized_id = str(chembl_id or "").strip().upper()
     if not re.fullmatch(r"CHEMBL[0-9A-Z]{1,18}", normalized_id):
         raise DrugForgeError(400, "Choose a valid ChEMBL compound record.")
-    return _post_json("/api/activities", {"chembl_id": normalized_id}, client_ip)
+    return _post_json("/api/activities", {"chembl_id": normalized_id})
