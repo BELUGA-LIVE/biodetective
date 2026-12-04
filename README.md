@@ -10,6 +10,8 @@ The claim workflow is:
 
 ## Run the web app
 
+Set `BIODETECTIVE_ACCESS_PASSWORD` to a long, unique password before exposing the app. At the browser login prompt, use username `research` and that password. The hosted web page and AI endpoints use HTTP Basic authentication; `/api/health` and static assets remain public for health checks and page loading. Protected AI routes also have in-memory per-IP limits (chat 10/min, investigations 5/min, transcription 3/min). Limits reset on restart and are per instance; use a shared rate-limit store for multi-instance deployments. Configure the password as a private Render environment variable. Do not commit secrets.
+
 Use Python 3.10 or newer. Create a Gemini API key in [Google AI Studio](https://aistudio.google.com/app/apikey), then store it in the ignored `.env.local` file. The server keeps the key private and never sends it to the browser.
 
 ```powershell
@@ -56,4 +58,5 @@ Search coverage is not exhaustive. Retrieved records are candidates, not proof. 
 - Browser JavaScript handles chat history, theme switching, attachments, and microphone capture.
 
 BioDetective is an application and research workflow built around hosted AI models; it does not claim to train a foundation model from scratch. The old Windows desktop entry point is no longer used by `main.py`.
+
 

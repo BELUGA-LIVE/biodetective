@@ -4,11 +4,16 @@ from __future__ import annotations
 
 import json
 import os
+import secrets
+import threading
+import time
+from collections import defaultdict, deque
 from io import BytesIO
 from pathlib import PurePath, PureWindowsPath
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, Request, UploadFile
+from fastapi import Depends, FastAPI, HTTPException, Request, UploadFile, status
+from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from .cloud_ai import APIError
@@ -18,7 +23,7 @@ from starlette.datastructures import UploadFile as StarletteUploadFile
 from . import APP_NAME, APP_VERSION
 from .cloud_ai import ALLOWED_MODELS, ALLOWED_REASONING, MODEL_OPTIONS, AIConfigurationError, response_text, transcribe
 from .cloud_pipeline import investigate_claim, investigation_markdown
-from .config import GEMINI_API_KEY, GEMINI_MODEL, GROQ_API_KEY, GROQ_MODEL, MAX_FILE_TEXT_CHARS, MAX_UPLOAD_BYTES
+from .config import BIODETECTIVE_ACCESS_PASSWORD, GEMINI_API_KEY, GEMINI_MODEL, GROQ_API_KEY, GROQ_MODEL, MAX_FILE_TEXT_CHARS, MAX_UPLOAD_BYTES
 from .web_research import search_literature
 
 
@@ -26,10 +31,42 @@ STATIC_DIR = os.path.join(os.path.dirname(__file__), "static")
 TEMPLATE_PATH = os.path.join(os.path.dirname(__file__), "templates", "index.html")
 app = FastAPI(title=APP_NAME, version=APP_VERSION)
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+_basic_auth = HTTPBasic()
+_rate_lock = threading.Lock()
+_rate_hits: dict[tuple[str, str], deque[float]] = defaultdict(deque)
+_RATE_RULES = {"chat": (10, 60), "investigate": (5, 60), "transcribe": (3, 60)}
+
+
+def require_access(credentials: HTTPBasicCredentials = Depends(_basic_auth)) -> None:
+    valid_username = secrets.compare_digest(credentials.username.encode("utf-8"), b"research")
+    expected = BIODETECTIVE_ACCESS_PASSWORD.encode("utf-8")
+    supplied = credentials.password.encode("utf-8")
+    valid_password = bool(expected) and secrets.compare_digest(supplied, expected)
+    if not (valid_username and valid_password):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Access denied", headers={"WWW-Authenticate": 'Basic realm="BioDetective"'})
+
+
+def enforce_rate_limit(request: Request, route: str) -> None:
+    limit, window = _RATE_RULES[route]
+    forwarded_ip = request.headers.get("CF-Connecting-IP", "").strip()
+    ip = forwarded_ip or (request.client.host if request.client else "unknown")
+    now = time.monotonic()
+    key = (ip, route)
+    with _rate_lock:
+        hits = _rate_hits[key]
+        while hits and now - hits[0] >= window:
+            hits.popleft()
+        if len(hits) >= limit:
+            retry_after = max(1, int(window - (now - hits[0])))
+            raise HTTPException(status_code=429, detail="Too many requests. Please wait before trying again.", headers={"Retry-After": str(retry_after)})
+        hits.append(now)
+        if len(_rate_hits) > 10000:
+            for stale in [k for k, v in _rate_hits.items() if not v or now - v[-1] >= window]:
+                _rate_hits.pop(stale, None)
 
 
 @app.get("/", include_in_schema=False)
-def home() -> FileResponse:
+def home(_access: None = Depends(require_access)) -> FileResponse:
     return FileResponse(TEMPLATE_PATH, media_type="text/html")
 
 
@@ -176,7 +213,8 @@ def _api_error(exc: Exception) -> HTTPException:
 
 
 @app.post("/api/chat")
-async def chat(request: Request) -> dict[str, Any]:
+async def chat(request: Request, _access: None = Depends(require_access)) -> dict[str, Any]:
+    enforce_rate_limit(request, "chat")
     form = await request.form()
     try:
         payload = json.loads(str(form.get("payload", "{}")))
@@ -267,7 +305,8 @@ async def chat(request: Request) -> dict[str, Any]:
 
 
 @app.post("/api/investigate")
-async def investigate(request: Request) -> dict[str, Any]:
+async def investigate(request: Request, _access: None = Depends(require_access)) -> dict[str, Any]:
+    enforce_rate_limit(request, "investigate")
     form = await request.form()
     claim = str(form.get("claim", "")).strip()
     if not claim:
@@ -303,7 +342,8 @@ async def investigate(request: Request) -> dict[str, Any]:
 
 
 @app.post("/api/transcribe")
-def transcribe_audio(audio: UploadFile) -> dict[str, str]:
+def transcribe_audio(request: Request, audio: UploadFile, _access: None = Depends(require_access)) -> dict[str, str]:
+    enforce_rate_limit(request, "transcribe")
     name = _safe_filename(audio.filename)
     suffix = PurePath(name).suffix.lower()
     if suffix not in {".webm", ".mp4", ".m4a", ".ogg", ".wav", ".mp3", ".mpeg", ".mpga", ".flac"}:
@@ -318,4 +358,5 @@ def transcribe_audio(audio: UploadFile) -> dict[str, str]:
     if not transcript:
         raise HTTPException(status_code=422, detail="No speech was detected. Please try again.")
     return {"text": transcript}
+
 
