@@ -6,7 +6,7 @@
   const THEME_KEY = "biodetective.web.theme.v1";
   const PREFERENCES_KEY = "biodetective.web.preferences.v1";
   const DEFAULT_PREFERENCES = {
-    model: "gemini-3.8-flash",
+    model: "gemini-3.5-flash",
     reasoning_effort: "medium",
     style: "balanced",
     web_search: true,
