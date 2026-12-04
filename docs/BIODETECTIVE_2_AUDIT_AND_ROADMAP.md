@@ -37,6 +37,7 @@ The DrugForge repository has no test suite at the time of this audit. Its README
 6. Changed routing so Gemini fallback models are tried before Groq; safety refusals are not sent to a second provider. The response names the provider/model used.
 7. Added process-local successful-call counts, average response latency and provider-reported token totals to /api/health. No prompt, key, IP, or request history is stored in these metrics.
 8. Aligned the first-use browser model, server default and Render Blueprint on Gemini 3.5 Flash. Gemini 3.8 Flash remains selectable in Settings.
+9. Added deterministic citation-number validation to `/api/investigate`: synthesis references must map to retrieved records, and per-record evidence text may cite only its own source. The response exposes a citation audit and the report states that number validation does not verify semantic support. Added regression tests.
 
 ## Live verification and test status
 
@@ -44,7 +45,7 @@ The DrugForge repository has no test suite at the time of this audit. Its README
 - The literature-question button returned to BioDetective with a draft question; it did not send an AI request.
 - The offline conference page loaded from the public site and clearly identifies itself as a prepared snapshot, not a live model verdict.
 - Both BioDetective Render services deployed the latest GitHub main commit and expose /api/health.
-- Nineteen BioDetective unit tests pass in the project Python environment; Python compile and browser JavaScript syntax checks pass.
+- Baseline: nineteen BioDetective unit tests passed in the project Python environment. After the citation-reference change, ten focused scientific-verdict/citation tests pass in an isolated no-provider Python 3.14 run; the full project suite has not yet been rerun after this change.
 - No Gemini or Groq completion request was made for these checks. The live health response reports both provider keys as configured; this does not verify available quota or guarantee an answer. Model capacity must be checked with a user-initiated, low-cost rehearsal query.
 - Render's free web services can sleep when idle. The first request after sleep can be slow. The two services have independent process-local cache and metrics.
 
@@ -55,7 +56,7 @@ The DrugForge repository has no test suite at the time of this audit. Its README
 | Semantic literature search / embeddings / FAISS | Not implemented; current retrieval is keyword and metadata based | Benchmark a small local embedding experiment against the existing ranker before adding dependencies or hosted vector infrastructure |
 | Indian institutional sources | Not integrated | Add only sources with stable, documented search access and clear record identifiers; measure coverage before claiming local-context breadth |
 | Publication-type separation | Some publication-type metadata is retrieved; broader study design and evidence classification are model-assisted | Preserve source metadata, expose unknowns, and evaluate classifications on reviewed examples |
-| Citation and evidence verification | Source links are shown and model classifications are constrained to retrieved records; abstracts remain incomplete and classifications can be wrong | Add citation-to-sentence checks and expert review before any stronger verdict language |
+| Citation and evidence verification | Numeric citations are constrained to the retrieved source list and per-record evidence text cannot cite another record; semantic support is still unverified. Abstracts remain incomplete and classifications can be wrong | Add source-to-sentence support checks and expert review before any stronger verdict language |
 | Green intelligence | Literature cache and provider-reported token/latency counters exist; metrics are in-memory and per process | Keep counts descriptive. Do not publish energy/water savings until providers supply attributable infrastructure data |
 | Drug discovery | Integrated search, descriptors and optional assay records; Deep-PK stays in standalone DrugForge | Keep predictions visibly separate from measured assays; any future ADMET or docking integration needs its own validation |
 | Conference reliability | Health endpoint, bounded upstream retry, provider fallback and prepared offline demo exist | Rehearse both public URLs before the event; record cold-start and live-key behavior without representing one query as a benchmark |
