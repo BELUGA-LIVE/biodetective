@@ -40,6 +40,12 @@ def drugforge_workspace() -> FileResponse:
     return FileResponse(path, media_type="text/html")
 
 
+@app.get("/conference-demo", include_in_schema=False)
+def conference_demo() -> FileResponse:
+    path = os.path.join(os.path.dirname(__file__), "templates", "conference_demo.html")
+    return FileResponse(path, media_type="text/html")
+
+
 @app.post("/api/drugforge/search")
 async def drugforge_search(request: Request) -> dict[str, Any]:
     try:

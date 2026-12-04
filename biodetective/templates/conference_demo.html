@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#171a21">
+  <meta name="description" content="A prepared, source-linked BioDetective conference demonstration that works without an AI provider call.">
+  <title>Conference demo · BioDetective</title>
+  <style>
+    :root{color-scheme:dark;--bg:#11151b;--panel:#1a2029;--line:#303946;--text:#f1f5fa;--muted:#b6c1d0;--blue:#9dc5ff;--green:#9be4c0;--gold:#f4d27d}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -18%,#25364a 0,transparent 52%),var(--bg);color:var(--text);font:16px/1.6 "DM Sans",Segoe UI,system-ui,sans-serif}
+    a{color:var(--blue);text-underline-offset:3px}.wrap{width:min(980px,calc(100% - 36px));margin:0 auto;padding:26px 0 64px}
+    header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:46px}.brand{font-weight:750;letter-spacing:.01em;color:var(--text);text-decoration:none}.nav{display:flex;gap:16px;flex-wrap:wrap;font-size:14px}
+    .eyebrow{display:inline-flex;align-items:center;gap:8px;border:1px solid #42604e;border-radius:99px;padding:5px 11px;color:var(--green);font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}.dot{width:8px;height:8px;border-radius:50%;background:var(--green)}
+    h1{font-size:clamp(34px,6vw,56px);line-height:1.08;letter-spacing:-.045em;margin:18px 0 14px}.lead{max-width:760px;color:var(--muted);font-size:18px;margin:0 0 26px}.callout{background:#1a2b25;border:1px solid #355344;border-radius:14px;padding:16px 18px;color:#d7f4e5;margin:22px 0 30px}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.card{border:1px solid var(--line);background:linear-gradient(140deg,#1d2631,#171c24);border-radius:16px;padding:21px}.card h2{font-size:17px;margin:0 0 11px}.card p{margin:0;color:var(--muted)}.card + .card{margin:0}
+    .section-title{font-size:23px;letter-spacing:-.02em;margin:38px 0 15px}.paper{border:1px solid var(--line);border-radius:15px;background:var(--panel);padding:21px;margin:12px 0}.paper h3{margin:0 0 8px;font-size:17px}.meta{color:var(--muted);font-size:13px;margin-bottom:10px}.paper p{margin:0 0 10px;color:#d7dfe9}.tag{display:inline-block;border:1px solid #485566;color:#d5dfed;border-radius:99px;padding:2px 9px;font-size:12px;margin:0 5px 8px 0}
+    .caution{border-left:3px solid var(--gold);padding:13px 16px;background:#28251c;border-radius:0 12px 12px 0;color:#f1e6c3}.actions{display:flex;gap:12px;flex-wrap:wrap;margin:27px 0}.button{display:inline-block;background:#91bbf5;color:#121923;font-weight:750;text-decoration:none;padding:11px 16px;border-radius:10px}.button.secondary{background:#232c37;color:var(--text);border:1px solid #3c4857}footer{border-top:1px solid var(--line);margin-top:42px;padding-top:19px;color:var(--muted);font-size:13px}
+    @media(max-width:680px){.grid{grid-template-columns:1fr}.wrap{width:min(100% - 24px,980px)}header{align-items:flex-start;margin-bottom:34px}.nav{justify-content:flex-end}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <a class="brand" href="/">BioDetective <span aria-hidden="true">·</span> Research workspace</a>
+      <nav class="nav" aria-label="Workspaces"><a href="/">BioDetective</a><a href="/drugforge">DrugForge</a></nav>
+    </header>
+    <div class="eyebrow"><span class="dot" aria-hidden="true"></span> Conference demo · no AI call</div>
+    <h1>Follow a biological claim back to its evidence.</h1>
+    <p class="lead">A prepared, source-linked demonstration of how BioDetective separates a focused mechanistic claim, the study context, and the limits of what the evidence can establish.</p>
+    <div class="callout"><strong>Offline-ready snapshot.</strong> This page is prewritten from the PubMed records below. It works while Gemini is busy or unavailable, does not call an AI model, and is not a live search or a generated BioDetective verdict.</div>
+
+    <section class="grid" aria-label="Demo question and scope">
+      <article class="card"><h2>Question</h2><p>Does aspirin inhibit platelet cyclooxygenase through acetylation?</p></article>
+      <article class="card"><h2>Scope</h2><p>Mechanistic evidence about the enzyme in platelets. This is not a question about personal dosing, clinical outcomes, or treatment advice.</p></article>
+    </section>
+
+    <h2 class="section-title">Prepared evidence trail</h2>
+    <article class="paper">
+      <span class="tag">Primary research</span><span class="tag">Biochemical mechanism</span><span class="tag">1975 · in vitro</span>
+      <h3>Acetylation of prostaglandin synthase by aspirin</h3>
+      <div class="meta">Roth, Stanford &amp; Majerus · Proceedings of the National Academy of Sciences · PMID 810797</div>
+      <p>The study used sheep or bovine seminal-vesicle microsomes. Aspirin-mediated acetylation tracked with inhibition of prostaglandin synthase; the authors interpreted the results as evidence that aspirin acetylates the enzyme’s active site. The preparation is not a human clinical study.</p>
+      <a href="https://pubmed.ncbi.nlm.nih.gov/810797/" target="_blank" rel="noopener noreferrer">Open the PubMed record ↗</a>
+    </article>
+    <article class="paper">
+      <span class="tag">Primary research</span><span class="tag">Human platelet measurements</span><span class="tag">1978</span>
+      <h3>Inhibition of platelet prostaglandin synthetase by oral aspirin</h3>
+      <div class="meta">Burch, Stanford &amp; Majerus · Journal of Clinical Investigation · PMID 413839</div>
+      <p>In normal subjects, the researchers measured aspirin-susceptible cyclooxygenase in washed platelets after oral aspirin. Their abstract reports that one 325 mg dose inactivated 89% of platelet cyclooxygenase, with inhibition persisting for two days. This is a result reported by that study, not a dosing recommendation.</p>
+      <a href="https://pubmed.ncbi.nlm.nih.gov/413839/" target="_blank" rel="noopener noreferrer">Open the PubMed record ↗</a>
+    </article>
+
+    <h2 class="section-title">What this snapshot supports—and what it cannot settle</h2>
+    <section class="grid">
+      <article class="card"><h2>Evidence direction</h2><p>Together, these selected biochemical and human platelet studies support the narrow mechanism that aspirin acetylates and inhibits platelet cyclooxygenase.</p></article>
+      <article class="card"><h2>Limits</h2><p>Only two historical studies are shown. This is not a comprehensive review, calibrated confidence score, clinical efficacy assessment, or expert-reviewed scientific verdict.</p></article>
+    </section>
+    <p class="caution" style="margin-top:16px"><strong>Interpret carefully:</strong> assay conditions, tissue, organism, and dose matter. Enzyme measurements do not by themselves establish patient benefit or safety. Check the full papers and broader evidence for research decisions.</p>
+    <div class="actions">
+      <a class="button" href="/">Open BioDetective chat</a>
+      <a class="button secondary" href="/drugforge">Open DrugForge workspace</a>
+    </div>
+    <footer>Prepared evidence snapshot · Source facts are summarized from the linked PubMed records · No model call or live literature search occurred on this page.</footer>
+  </main>
+</body>
+</html>
+
