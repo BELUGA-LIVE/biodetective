@@ -16,7 +16,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile as StarletteUploadFile
 
 from . import APP_NAME, APP_VERSION
-from .cloud_ai import ALLOWED_MODELS, ALLOWED_REASONING, MODEL_OPTIONS, AIConfigurationError, response_text, transcribe
+from .cloud_ai import ALLOWED_MODELS, ALLOWED_REASONING, MODEL_OPTIONS, AIConfigurationError, AIProviderError, response_text, transcribe
 from .cloud_pipeline import investigate_claim, investigation_markdown
 from .config import GEMINI_API_KEY, GEMINI_MODEL, GROQ_API_KEY, GROQ_MODEL, MAX_FILE_TEXT_CHARS, MAX_UPLOAD_BYTES
 from .web_research import search_literature
@@ -134,6 +134,8 @@ def _request_settings(raw: Any) -> dict[str, Any]:
 
 
 def _api_error(exc: Exception) -> HTTPException:
+    if isinstance(exc, AIProviderError):
+        return HTTPException(status_code=503, detail=str(exc))
     if isinstance(exc, AIConfigurationError):
         return HTTPException(status_code=503, detail=str(exc))
     if isinstance(exc, APIError):
