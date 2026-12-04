@@ -65,6 +65,21 @@ class DrugForgeBridgeTests(unittest.TestCase):
             load_activities("CHEMBL25")
         self.assertEqual(limited.exception.status_code, 429)
 
+    @patch("biodetective.drugforge_api.time.sleep")
+    @patch("biodetective.drugforge_api.urlopen")
+    def test_temporary_upstream_error_retries_once(self, urlopen, sleep):
+        expected = {"query": "aspirin"}
+        urlopen.side_effect = [
+            HTTPError("https://drugforge.onrender.com/api/search", 503, "waking", {}, io.BytesIO()),
+            FakeResponse(json.dumps(expected).encode()),
+        ]
+
+        result = search_compound("aspirin")
+
+        self.assertEqual(result, expected)
+        self.assertEqual(urlopen.call_count, 2)
+        sleep.assert_called_once_with(5)
+
     @patch("biodetective.drugforge_api.urlopen")
     def test_network_failure_has_actionable_public_error(self, urlopen):
         urlopen.side_effect = URLError("offline")

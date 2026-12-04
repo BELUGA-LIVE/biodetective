@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import ipaddress
 import json
+import logging
 import os
 import re
+import time
 from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
@@ -14,6 +16,7 @@ from urllib.request import Request, urlopen
 DEFAULT_DRUGFORGE_URL = "https://drugforge.onrender.com"
 MAX_QUERY_CHARS = 1200
 MAX_RESPONSE_BYTES = 2 * 1024 * 1024
+_LOGGER = logging.getLogger(__name__)
 
 
 class DrugForgeError(Exception):
@@ -50,22 +53,36 @@ def _post_json(path: str, payload: dict[str, str], client_ip: str | None) -> dic
         headers["CF-Connecting-IP"] = forwarded_ip
     request = Request(f"{base_url}{path}", data=body, headers=headers, method="POST")
 
-    try:
-        with urlopen(request, timeout=75) as response:
-            raw = response.read(MAX_RESPONSE_BYTES + 1)
-        if len(raw) > MAX_RESPONSE_BYTES:
-            raise DrugForgeError(502, "DrugForge returned a response that was too large.")
-        result = json.loads(raw.decode("utf-8"))
-    except HTTPError as exc:
-        if exc.code == 429:
-            raise DrugForgeError(429, "DrugForge reached its public lookup limit. Please retry later.") from exc
-        if exc.code in {400, 413, 422}:
-            raise DrugForgeError(422, "DrugForge could not interpret that compound request.") from exc
-        raise DrugForgeError(502, "DrugForge's public data service is temporarily unavailable.") from exc
-    except (URLError, TimeoutError, OSError) as exc:
-        raise DrugForgeError(502, "BioDetective could not reach DrugForge. Please retry shortly.") from exc
-    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-        raise DrugForgeError(502, "DrugForge returned an unreadable response.") from exc
+    result: Any = None
+    for attempt in range(2):
+        try:
+            with urlopen(request, timeout=75) as response:
+                raw = response.read(MAX_RESPONSE_BYTES + 1)
+            if len(raw) > MAX_RESPONSE_BYTES:
+                raise DrugForgeError(502, "DrugForge returned a response that was too large.")
+            result = json.loads(raw.decode("utf-8"))
+            break
+        except HTTPError as exc:
+            if exc.code in {500, 502, 503, 504} and attempt == 0:
+                _LOGGER.info("DrugForge returned HTTP %s; retrying once after a short delay", exc.code)
+                time.sleep(5)
+                continue
+            _LOGGER.warning("DrugForge request %s returned HTTP %s", path, exc.code)
+            if exc.code == 429:
+                raise DrugForgeError(429, "DrugForge reached its public lookup limit. Please retry later.") from exc
+            if exc.code in {400, 413, 422}:
+                raise DrugForgeError(422, "DrugForge could not interpret that compound request.") from exc
+            raise DrugForgeError(502, "DrugForge's public data service is temporarily unavailable.") from exc
+        except (URLError, TimeoutError, OSError) as exc:
+            if attempt == 0:
+                _LOGGER.info("DrugForge connection failed (%s); retrying once after a short delay", type(exc).__name__)
+                time.sleep(5)
+                continue
+            _LOGGER.warning("DrugForge request %s failed after retry (%s)", path, type(exc).__name__)
+            raise DrugForgeError(502, "BioDetective could not reach DrugForge. Please retry shortly.") from exc
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            _LOGGER.warning("DrugForge request %s returned unreadable JSON", path)
+            raise DrugForgeError(502, "DrugForge returned an unreadable response.") from exc
 
     if not isinstance(result, dict):
         raise DrugForgeError(502, "DrugForge returned an unexpected response.")
