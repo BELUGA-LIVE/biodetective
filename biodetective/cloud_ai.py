@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import time
 from threading import Lock
 from typing import Any
 
@@ -14,6 +15,7 @@ from google.genai.errors import APIError
 
 from .config import GEMINI_API_KEY, GEMINI_MODEL, GROQ_API_KEY
 from .groq_ai import GroqUnavailable, generate_content as groq_generate_content
+from .usage_metrics import record_success
 
 
 MODEL_OPTIONS = [
@@ -115,6 +117,7 @@ def _generate_content(
     contents: Any,
     config: types.GenerateContentConfig | None = None,
 ) -> tuple[Any, str]:
+    started_at = time.perf_counter()
     selected = _model(model)
     candidates = [selected] + _CAPACITY_FALLBACKS.get(selected, [])
     last_error: Exception | None = None
@@ -125,7 +128,9 @@ def _generate_content(
             arguments: dict[str, Any] = {"model": candidate, "contents": contents}
             if config is not None:
                 arguments["config"] = config
-            return client().models.generate_content(**arguments), candidate
+            response = client().models.generate_content(**arguments)
+            record_success(candidate, (time.perf_counter() - started_at) * 1000, getattr(response, "usage_metadata", None))
+            return response, candidate
         except APIError as exc:
             try:
                 status = int(getattr(exc, "code", 0) or 0)
@@ -161,6 +166,7 @@ def _generate_content(
         try:
             response, used_model = groq_generate_content(contents, config)
             _LOGGER.info("Groq fallback succeeded: model=%s", used_model.removeprefix("groq:"))
+            record_success(used_model, (time.perf_counter() - started_at) * 1000, getattr(response, "usage_metadata", None))
             return response, used_model
         except GroqUnavailable as exc:
             groq_failure = exc
