@@ -25,7 +25,7 @@ MODEL_OPTIONS = [
 ALLOWED_MODELS = {item["id"] for item in MODEL_OPTIONS}
 ALLOWED_REASONING = {"low", "medium", "high"}
 _CAPACITY_FALLBACKS = {
-    "gemini-3.8-flash": ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"],
+    "gemini-3.8-flash": ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"],
     "gemini-3.5-flash": ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"],
     "gemini-3.5-flash-lite": ["gemini-3.1-flash-lite"],
     "gemini-3.1-flash-lite": [],
@@ -33,6 +33,10 @@ _CAPACITY_FALLBACKS = {
 
 
 class AIConfigurationError(RuntimeError):
+    pass
+
+
+class AIProviderError(RuntimeError):
     pass
 
 
@@ -114,6 +118,8 @@ def _generate_content(
     selected = _model(model)
     candidates = [selected] + _CAPACITY_FALLBACKS.get(selected, [])
     last_error: Exception | None = None
+    groq_failure: Exception | None = None
+    groq_attempted = False
     for index, candidate in enumerate(candidates):
         try:
             arguments: dict[str, Any] = {"model": candidate, "contents": contents}
@@ -136,14 +142,17 @@ def _generate_content(
             last_error = exc
             if safety_error:
                 break
-            # On a busy or quota-limited primary, try the configured independent
-            # provider before dropping to faster, lower-capability Gemini variants.
-            if retryable and candidate == selected and GROQ_API_KEY:
+            # Try the independent provider once, then walk the bounded Gemini
+            # fallback list. A failed key/model preflight must not be repeated
+            # again at the end of this same request.
+            if retryable and candidate == selected and GROQ_API_KEY and not groq_attempted:
+                groq_attempted = True
                 try:
                     groq_response, groq_model = groq_generate_content(contents, config)
                     _LOGGER.info("Groq fallback succeeded: model=%s", groq_model.removeprefix("groq:"))
                     return groq_response, groq_model
                 except GroqUnavailable as groq_exc:
+                    groq_failure = groq_exc
                     _LOGGER.warning("Groq fallback unavailable: %s", str(groq_exc)[:180])
             if not retryable and index < len(candidates) - 1:
                 break
@@ -155,17 +164,24 @@ def _generate_content(
             last_error = exc
             break
 
-    if GROQ_API_KEY:
+    if GROQ_API_KEY and not groq_attempted:
+        groq_attempted = True
         try:
             response, used_model = groq_generate_content(contents, config)
             _LOGGER.info("Groq fallback succeeded: model=%s", used_model.removeprefix("groq:"))
             return response, used_model
         except GroqUnavailable as exc:
+            groq_failure = exc
             _LOGGER.warning("Groq fallback unavailable: %s", str(exc)[:180])
-            if last_error is None:
-                raise
     if last_error is not None:
+        if groq_failure is not None:
+            primary = "Gemini is not configured" if isinstance(last_error, AIConfigurationError) else "Gemini could not complete this request"
+            raise AIProviderError(
+                f"{primary}. The Groq backup is unavailable: {str(groq_failure)[:160]}"
+            ) from last_error
         raise last_error
+    if groq_failure is not None:
+        raise AIProviderError(f"No configured AI provider is available: {str(groq_failure)[:160]}")
     raise RuntimeError("No configured AI model was available to answer this request.")
 
 def _fallback_notice(selected: str, used: str) -> str | None:
