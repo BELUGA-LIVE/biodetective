@@ -100,4 +100,9 @@ def generate_content(contents, config=None):
     answer = result["choices"][0]["message"]["content"]
     if not answer:
         raise GroqUnavailable("Groq returned an empty response.")
-    return SimpleNamespace(text=answer), f"groq:{GROQ_MODEL}"
+    usage = result.get("usage") or {}
+    usage_metadata = SimpleNamespace(
+        prompt_token_count=usage.get("prompt_tokens"),
+        candidates_token_count=usage.get("completion_tokens"),
+    )
+    return SimpleNamespace(text=answer, usage_metadata=usage_metadata), f"groq:{GROQ_MODEL}"
