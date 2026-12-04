@@ -119,7 +119,7 @@ def _generate_content(
     candidates = [selected] + _CAPACITY_FALLBACKS.get(selected, [])
     last_error: Exception | None = None
     groq_failure: Exception | None = None
-    groq_attempted = False
+    safety_blocked = False
     for index, candidate in enumerate(candidates):
         try:
             arguments: dict[str, Any] = {"model": candidate, "contents": contents}
@@ -141,19 +141,8 @@ def _generate_content(
             _LOGGER.warning("Gemini request failed: model=%s status=%s message=%s", candidate, status, message[:180])
             last_error = exc
             if safety_error:
+                safety_blocked = True
                 break
-            # Try the independent provider once, then walk the bounded Gemini
-            # fallback list. A failed key/model preflight must not be repeated
-            # again at the end of this same request.
-            if retryable and candidate == selected and GROQ_API_KEY and not groq_attempted:
-                groq_attempted = True
-                try:
-                    groq_response, groq_model = groq_generate_content(contents, config)
-                    _LOGGER.info("Groq fallback succeeded: model=%s", groq_model.removeprefix("groq:"))
-                    return groq_response, groq_model
-                except GroqUnavailable as groq_exc:
-                    groq_failure = groq_exc
-                    _LOGGER.warning("Groq fallback unavailable: %s", str(groq_exc)[:180])
             if not retryable and index < len(candidates) - 1:
                 break
             if retryable and index < len(candidates) - 1:
@@ -164,8 +153,11 @@ def _generate_content(
             last_error = exc
             break
 
-    if GROQ_API_KEY and not groq_attempted:
-        groq_attempted = True
+    # Keep Gemini's configured model family ahead of Groq. The Groq model-list
+    # preflight cannot reveal live Gemini capacity, but this avoids switching
+    # providers while another Gemini fallback model can still answer.
+    # A second provider must not be used to bypass a Gemini safety refusal.
+    if GROQ_API_KEY and not safety_blocked:
         try:
             response, used_model = groq_generate_content(contents, config)
             _LOGGER.info("Groq fallback succeeded: model=%s", used_model.removeprefix("groq:"))
@@ -187,7 +179,12 @@ def _generate_content(
 def _fallback_notice(selected: str, used: str) -> str | None:
     if used == selected:
         return None
-    return f"{_model_label(selected)} was unavailable, so this response used {_model_label(used)}."
+    used_label = (
+        "Groq · " + used.removeprefix("groq:")
+        if used.startswith("groq:")
+        else _model_label(used)
+    )
+    return f"{_model_label(selected)} was unavailable, so this response used {used_label}."
 
 
 def response_text(
