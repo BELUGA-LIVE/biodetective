@@ -69,6 +69,9 @@ button { color: inherit; }
 .sidebar-close, .mobile-menu, .mobile-brand, .top-theme { display: none; }
 .sidebar-action { width: 100%; min-height: 40px; display: flex; align-items: center; gap: 12px; padding: 0 11px; border: 1px solid transparent; border-radius: 9px; background: transparent; color: var(--text-soft); text-align: left; cursor: pointer; transition: background .16s ease, color .16s ease; }
 .sidebar-action:hover { background: color-mix(in srgb, var(--text) 5%, transparent); color: var(--text); }
+.drugforge-link, .drugforge-link:visited { color: var(--text-soft); text-decoration: none; }
+.drugforge-link .drugforge-icon { color: var(--accent); }
+.drugforge-link .external-link-mark { margin-left: auto; color: var(--text-faint); font-size: 12px; }
 .new-chat-button { margin-bottom: 2px; color: var(--text); }
 .action-icon { width: 17px; display: inline-flex; flex: 0 0 17px; align-items: center; justify-content: center; color: var(--text-soft); font-size: 19px; line-height: 1; }
 .plus-icon { font-size: 23px; font-weight: 300; }

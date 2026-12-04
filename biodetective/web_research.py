@@ -3,15 +3,66 @@
 from __future__ import annotations
 
 import concurrent.futures
+import copy
 import html
 import json
 import re
+import threading
+import time
 import urllib.parse
 import urllib.request
+from collections import OrderedDict
 from typing import Any
 
 
 USER_AGENT = "BioDetectiveAI/0.2 (biomedical claim evidence research tool)"
+_LITERATURE_CACHE_TTL_SECONDS = 10 * 60
+_LITERATURE_CACHE_MAX_ENTRIES = 64
+_LITERATURE_CACHE_LOCK = threading.RLock()
+_LITERATURE_CACHE: OrderedDict[tuple[Any, ...], tuple[float, Any]] = OrderedDict()
+_LITERATURE_CACHE_HITS = 0
+_LITERATURE_CACHE_MISSES = 0
+
+
+def _literature_cache_key(queries: list[str], claim: str, limit: int) -> tuple[Any, ...]:
+    normalized_queries = tuple(" ".join(query.split()).casefold() for query in queries)
+    normalized_claim = " ".join(claim.split()).casefold()
+    return normalized_queries, normalized_claim, int(limit)
+
+
+def _literature_cache_get(key: tuple[Any, ...]) -> tuple[list[dict[str, Any]], list[str]] | None:
+    global _LITERATURE_CACHE_HITS, _LITERATURE_CACHE_MISSES
+    now = time.monotonic()
+    with _LITERATURE_CACHE_LOCK:
+        entry = _LITERATURE_CACHE.get(key)
+        if entry is None or entry[0] <= now:
+            if entry is not None:
+                _LITERATURE_CACHE.pop(key, None)
+            _LITERATURE_CACHE_MISSES += 1
+            return None
+        _LITERATURE_CACHE.move_to_end(key)
+        _LITERATURE_CACHE_HITS += 1
+        return copy.deepcopy(entry[1])
+
+
+def _literature_cache_put(key: tuple[Any, ...], value: tuple[list[dict[str, Any]], list[str]]) -> None:
+    with _LITERATURE_CACHE_LOCK:
+        _LITERATURE_CACHE[key] = (time.monotonic() + _LITERATURE_CACHE_TTL_SECONDS, copy.deepcopy(value))
+        _LITERATURE_CACHE.move_to_end(key)
+        while len(_LITERATURE_CACHE) > _LITERATURE_CACHE_MAX_ENTRIES:
+            _LITERATURE_CACHE.popitem(last=False)
+
+
+def literature_cache_stats() -> dict[str, int]:
+    now = time.monotonic()
+    with _LITERATURE_CACHE_LOCK:
+        live_entries = sum(1 for expires_at, _value in _LITERATURE_CACHE.values() if expires_at > now)
+        return {
+            "hits": _LITERATURE_CACHE_HITS,
+            "misses": _LITERATURE_CACHE_MISSES,
+            "entries": live_entries,
+            "ttl_seconds": _LITERATURE_CACHE_TTL_SECONDS,
+        }
 
 
 def _get_json(url: str, timeout: float = 22) -> dict[str, Any]:
@@ -228,6 +279,10 @@ def search_literature(queries: list[str], claim: str, limit: int = 18) -> tuple[
     clean_queries = [str(query).strip() for query in queries if str(query).strip()][:2]
     if not clean_queries:
         clean_queries = [claim.strip()]
+    cache_key = _literature_cache_key(clean_queries, claim, limit)
+    cached = _literature_cache_get(cache_key)
+    if cached is not None:
+        return cached
     jobs: list[tuple[str, str]] = []
     for query in clean_queries:
         jobs.extend([(query, "Europe PMC / PubMed"), (query, "OpenAlex"), (query, "Crossref")])
@@ -291,5 +346,8 @@ def search_literature(queries: list[str], claim: str, limit: int = 18) -> tuple[
             -(int(item.get("year") or 0)),
         )
     )
-    return articles[:limit], list(dict.fromkeys(warnings))
+    result = articles[:limit], list(dict.fromkeys(warnings))
+    if not result[1]:
+        _literature_cache_put(cache_key, result)
+    return result
 

@@ -30,6 +30,10 @@ GEMINI_MODEL=gemini-3.8-flash
 
 Keep `.env.local` private and out of source control. The default model, Gemini 3.8 Flash, is listed with a no-cost API tier, but Google applies changing rate and usage quotas; it is not unlimited. Google AI Studio's free tier may use prompts, files, and audio sent to the model to improve products. Do not submit confidential or unpublished material on that tier. Paid projects can incur model charges. Check the current [Gemini pricing](https://ai.google.dev/gemini-api/docs/pricing) and [API terms](https://ai.google.dev/gemini-api/terms) before selecting a project. The app settings let you select Gemini 3.8 Flash, Gemini 3.5 Flash, or Gemini 3.1 Flash-Lite, choose reasoning depth and chat response style, enable or disable scholarly source search in chat, and save personal instructions. These preferences stay in browser storage. The optional `GEMINI_MODEL` environment setting controls the default model.
 
+## Drug discovery workspace
+
+The sidebar includes a link to [DrugForge](https://drugforge.onrender.com/), BioDetective's separate computational compound exploration app. This opens the existing DrugForge service in a new tab. Compound inputs and results are not sent back to BioDetective automatically.
+
 ## What it does
 
 - Chat about biology with scholarly literature retrieval and source links.
