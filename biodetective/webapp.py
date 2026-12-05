@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+from time import perf_counter
 from io import BytesIO
 from pathlib import PurePath, PureWindowsPath
 from typing import Any
@@ -21,7 +22,7 @@ from .cloud_pipeline import investigate_claim, investigation_markdown
 from .config import GEMINI_API_KEY, GEMINI_MODEL, GROQ_API_KEY, GROQ_MODEL, MAX_FILE_TEXT_CHARS, MAX_UPLOAD_BYTES
 from .web_research import literature_cache_stats, search_literature
 from .drugforge_api import DrugForgeError, load_activities, search_compound
-from .usage_metrics import usage_metrics_snapshot
+from .usage_metrics import record_api_request, usage_metrics_snapshot
 from .rate_limits import retry_after_seconds
 
 
@@ -33,14 +34,33 @@ app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 @app.middleware("http")
 async def limit_api_requests(request: Request, call_next):
+    path = request.url.path
+    tracked = request.method == "POST" and path in {
+        "/api/chat",
+        "/api/investigate",
+        "/api/transcribe",
+        "/api/drugforge/search",
+        "/api/drugforge/activities",
+    }
+    started_at = perf_counter() if tracked else None
     retry_after = retry_after_seconds(request)
     if retry_after is not None:
+        if tracked and started_at is not None:
+            record_api_request(path, 429, (perf_counter() - started_at) * 1000)
         return JSONResponse(
             status_code=429,
             content={"detail": "Too many requests. Please wait before retrying."},
             headers={"Retry-After": str(retry_after), "Cache-Control": "no-store"},
         )
-    return await call_next(request)
+    try:
+        response = await call_next(request)
+    except Exception:
+        if tracked and started_at is not None:
+            record_api_request(path, 500, (perf_counter() - started_at) * 1000, server_exception=True)
+        raise
+    if tracked and started_at is not None:
+        record_api_request(path, response.status_code, (perf_counter() - started_at) * 1000)
+    return response
 
 
 @app.get("/", include_in_schema=False)
