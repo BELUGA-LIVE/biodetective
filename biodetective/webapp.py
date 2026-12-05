@@ -257,6 +257,15 @@ def _api_error(exc: Exception) -> HTTPException:
         if status == 400:
             if any(term in message for term in ("safety", "blocked", "prohibited")):
                 return HTTPException(status_code=400, detail="Gemini blocked this request under its safety rules. Rephrase it as a high-level biology question.")
+            if "user location is not supported for the api use" in message:
+                return HTTPException(
+                    status_code=503,
+                    detail=(
+                        "Google's regional access check rejected this server's Gemini request. "
+                        "This is not a model or prompt error. Continue using BioDetective's Oregon service: "
+                        "https://biodetective-west.onrender.com"
+                    ),
+                )
             if any(term in message for term in ("token", "context length", "too large", "too long", "payload")):
                 return HTTPException(status_code=413, detail="The prompt or attached material exceeded Gemini's input limit. Shorten it or remove an attachment, then try again.")
             if any(term in message for term in ("model", "thinking", "unsupported", "not supported", "unavailable")):
