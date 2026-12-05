@@ -10,7 +10,8 @@ from pathlib import PurePath, PureWindowsPath
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response\nimport httpx
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
+import httpx
 from fastapi.staticfiles import StaticFiles
 from .cloud_ai import APIError
 from starlette.concurrency import run_in_threadpool
