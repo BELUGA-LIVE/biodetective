@@ -413,7 +413,32 @@
         card.appendChild(titleRow);
         const meta = [article.year, article.journal, (article.source_catalogs || []).join(" · ")].filter(Boolean).join(" · ");
         card.appendChild(textElement("p", "evidence-meta", meta || "Metadata only"));
+        const publicationTypes = Array.isArray(article.publication_types)
+          ? [...new Set(article.publication_types.map(function (value) { return String(value || "").trim(); }).filter(Boolean))]
+          : [];
+        const publicationTypeLabel = String(article.publication_type_label || publicationTypes.join(", ") || "Not indexed");
+        const publicationTypeText = "Source-indexed publication type: " + publicationTypeLabel;
+        card.appendChild(textElement("p", "evidence-meta", publicationTypeText));
         card.appendChild(textElement("p", "", article.evidence && article.evidence.finding_summary || "No finding summary available."));
+        const context = article.evidence || {};
+        const contextDetails = document.createElement("details");
+        contextDetails.className = "evidence-context";
+        const contextHeading = document.createElement("summary");
+        contextHeading.textContent = "Study context · model-proposed; verify against the paper";
+        contextDetails.appendChild(contextHeading);
+        const limitations = Array.isArray(context.limitations)
+          ? context.limitations.filter(function (item) { return typeof item === "string" && item.trim(); }).join("; ")
+          : "";
+        [
+          ["Study design", context.study_design || "Unknown"],
+          ["Biological model", context.biological_model || "Unknown from supplied text"],
+          ["Intervention", context.intervention || "Unknown from supplied text"],
+          ["Directness", context.directness || "Unclear"],
+          ["Limitations", limitations || "Not assessable from the abstract"],
+        ].forEach(function (entry) {
+          contextDetails.appendChild(textElement("p", "", entry[0] + ": " + entry[1]));
+        });
+        card.appendChild(contextDetails);
         list.appendChild(card);
       });
       panel.appendChild(list);
