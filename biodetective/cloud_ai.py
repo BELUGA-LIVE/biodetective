@@ -15,7 +15,7 @@ from google.genai.errors import APIError
 
 from .config import GEMINI_API_KEY, GEMINI_MODEL, GROQ_API_KEY
 from .groq_ai import GroqUnavailable, generate_content as groq_generate_content
-from .usage_metrics import record_success
+from .usage_metrics import record_provider_attempt, record_success
 
 
 MODEL_OPTIONS = [
@@ -124,14 +124,17 @@ def _generate_content(
     groq_failure: Exception | None = None
     safety_blocked = False
     for index, candidate in enumerate(candidates):
+        candidate_started_at = time.perf_counter()
         try:
             arguments: dict[str, Any] = {"model": candidate, "contents": contents}
             if config is not None:
                 arguments["config"] = config
             response = client().models.generate_content(**arguments)
+            record_provider_attempt(candidate, (time.perf_counter() - candidate_started_at) * 1000, True)
             record_success(candidate, (time.perf_counter() - started_at) * 1000, getattr(response, "usage_metadata", None))
             return response, candidate
         except APIError as exc:
+            record_provider_attempt(candidate, (time.perf_counter() - candidate_started_at) * 1000, False)
             try:
                 status = int(getattr(exc, "code", 0) or 0)
             except (TypeError, ValueError):
@@ -154,6 +157,7 @@ def _generate_content(
                 continue
             break
         except Exception as exc:
+            record_provider_attempt(candidate, (time.perf_counter() - candidate_started_at) * 1000, False)
             _LOGGER.warning("Gemini transport failed: %s", type(exc).__name__)
             last_error = exc
             break
@@ -163,14 +167,21 @@ def _generate_content(
     # providers while another Gemini fallback model can still answer.
     # A second provider must not be used to bypass a Gemini safety refusal.
     if GROQ_API_KEY and not safety_blocked:
+        groq_started_at = time.perf_counter()
         try:
             response, used_model = groq_generate_content(contents, config)
+            record_provider_attempt(used_model, (time.perf_counter() - groq_started_at) * 1000, True)
             _LOGGER.info("Groq fallback succeeded: model=%s", used_model.removeprefix("groq:"))
             record_success(used_model, (time.perf_counter() - started_at) * 1000, getattr(response, "usage_metadata", None))
             return response, used_model
         except GroqUnavailable as exc:
+            record_provider_attempt("groq", (time.perf_counter() - groq_started_at) * 1000, False)
             groq_failure = exc
             _LOGGER.warning("Groq fallback unavailable: %s", str(exc)[:180])
+        except Exception as exc:
+            record_provider_attempt("groq", (time.perf_counter() - groq_started_at) * 1000, False)
+            groq_failure = AIProviderError("The Groq backup request failed.")
+            _LOGGER.warning("Groq fallback failed: %s", type(exc).__name__)
     if last_error is not None:
         if groq_failure is not None:
             primary = "Gemini is not configured" if isinstance(last_error, AIConfigurationError) else "Gemini could not complete this request"
