@@ -51,7 +51,7 @@ The DrugForge repository has no test suite at the time of this audit. Its README
 - The API rate-limit change was deployed to both BioDetective regions; the 429 thresholds were not exercised in this deployment check.
 - Baseline: nineteen BioDetective unit tests passed in the project Python environment. After the citation-reference change, ten focused scientific-verdict/citation tests pass in an isolated no-provider Python 3.14 run; the full project suite has not yet been rerun after this change.
 - Three focused literature metadata tests pass, including explicit type-label cases and merged-record propagation; Node syntax check passes for the updated evidence-card renderer.
-- No Gemini or Groq completion request was made for these checks. The live health response reports both provider keys as configured; this does not verify available quota or guarantee an answer. Model capacity must be checked with a user-initiated, low-cost rehearsal query.
+- No Gemini or Groq completion request was made for the current rollout check. Live health confirms Gemini is configured in both regions; Groq fallback is configured only on biodetective-west and not on biodetective-c8im. Configured keys do not verify quota or guarantee an answer. Model capacity still requires a user-initiated, low-cost rehearsal query.
 - Render's free web services can sleep when idle. The first request after sleep can be slow. The two services have independent process-local cache and metrics.
 
 ## Known limits against the BioDetective 2.0 blueprint
