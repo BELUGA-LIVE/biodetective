@@ -220,6 +220,10 @@ html[data-theme="dark"] .suggestion-icon.violet { background: #373048; color: #b
 .polarity-badge.contradicting { background: var(--red-soft); color: var(--red); }
 .polarity-badge.insufficient { background: var(--amber-soft); color: var(--amber); }
 .evidence-meta { color: var(--text-faint) !important; font-size: 9px !important; }
+.evidence-quote { margin-top: 7px; padding: 7px 8px; border: 1px solid var(--line); border-radius: 8px; background: color-mix(in srgb, var(--accent) 4%, var(--surface)); }
+.evidence-quote summary { color: var(--text-soft); font-size: 9px; font-weight: 650; cursor: pointer; }
+.evidence-quote-text { margin: 7px 0 0; padding-left: 9px; border-left: 2px solid var(--accent); color: var(--text); font-size: 10px; line-height: 1.6; }
+.evidence-quote-boundary { color: var(--text-faint) !important; font-size: 9px !important; }
 .panel-section-title { margin: 13px 0 0; color: var(--text-faint); font-size: 9px; font-weight: 700; letter-spacing: .55px; text-transform: uppercase; }
 .composer-area { z-index: 4; flex: 0 0 auto; padding: 9px 22px 13px; background: linear-gradient(180deg, color-mix(in srgb, var(--canvas) 0%, transparent), var(--canvas) 19%); }
 .composer-width { width: min(790px, 100%); margin: 0 auto; }

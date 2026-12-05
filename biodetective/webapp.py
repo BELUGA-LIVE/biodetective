@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import json
 import os
-from time import perf_counter
 from io import BytesIO
+from time import perf_counter
 from pathlib import PurePath, PureWindowsPath
 from typing import Any
 
@@ -72,6 +72,12 @@ def drugforge_workspace() -> FileResponse:
 def conference_demo() -> FileResponse:
     path = os.path.join(os.path.dirname(__file__), "templates", "conference_demo.html")
     return FileResponse(path, media_type="text/html")
+
+
+@app.get("/conference-demo/download", include_in_schema=False)
+def conference_demo_download() -> FileResponse:
+    path = os.path.join(os.path.dirname(__file__), "templates", "conference_demo.html")
+    return FileResponse(path, media_type="text/html", filename="biodetective-conference-demo.html")
 
 
 @app.post("/api/drugforge/search")

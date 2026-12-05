@@ -6,7 +6,7 @@
 
 BioDetective is a biology-focused research workflow built around a general AI provider. It can decompose a claim, search literature indexes, organize retrieved records into source-linked evidence, and show selected catalog metadata. The value is the structured literature workflow and traceability around a model response; it is not a new biology foundation model.
 
-The deployed work already includes deterministic checks that cited reference numbers exist in the retrieved list, evidence cards that stay attached to their linked record, source-indexed publication-type labels, and separate labeling for model-proposed study context. These safeguards reduce specific citation and labeling errors. They do not prove that a source supports the claim, that retrieval is complete, or that the scientific interpretation is correct.
+The deployed work already includes deterministic checks that cited reference numbers exist in the retrieved list, evidence cards that stay attached to their linked record, source-indexed publication-type labels, and separate labeling for model-proposed study context. Evidence cards now also request a short passage from the abstract, verify that the text appears there, and downgrade the record to insufficient if the passage cannot be matched. The synthesis is withheld if any non-insufficient proposed classification lacks a matched passage. These safeguards reduce specific citation and quotation errors. They still do not prove that the passage supports the claim, that retrieval is complete, or that the scientific interpretation is correct.
 
 **Do not claim that BioDetective never makes mistakes, produces perfect answers, or is more accurate than every general model.** Search coverage is incomplete, abstracts can omit methods and caveats, automated study classifications can be wrong, and the pilot BES is uncalibrated. BioDetective is a research aid, not a replacement for expert judgment or clinical advice.
 
@@ -50,13 +50,13 @@ Run repeated trials across a representative load, disclose hardware/provider, mo
 
 ## Conference reliability plan
 
-A perfect answer or zero server/model errors cannot be promised. The system currently has model-family fallback, an optional Groq fallback where configured, API rate limits, a health endpoint, and a prepared source-linked conference example that does not make an AI call. The prepared example is a fixed snapshot, not a live search or live scientific verdict.
+A perfect answer or zero server/model errors cannot be promised. The system currently has model-family fallback, an optional Groq fallback where configured, API rate limits, a health endpoint, and a prepared source-linked conference example that does not make an AI call. The example can now be downloaded as a standalone HTML page for offline viewing; its PubMed links still need connectivity. It remains a fixed snapshot, not a live search or live scientific verdict.
 
 Before presenting:
 
 1. Check `/api/health` for app health and provider configuration. A configured key is not proof of current quota, provider capacity, or a successful answer.
 2. Warm the selected hosted service shortly before the session and rehearse one low-cost live query with the same setup and network you will use. Do not repeatedly retry if the provider returns a quota or capacity error.
-3. Keep the prepared `/conference-demo` snapshot open as the fallback. Save a local or printed copy too, because the hosted page still depends on network and service availability.
+3. Keep the prepared `/conference-demo` snapshot open as the fallback and download the standalone HTML copy. The downloaded page opens without the app service or an AI call; its PubMed links require internet access.
 4. If a live request fails, show the prepared evidence snapshot and say it is a prepared example. Do not imply it is the live result for the judge’s query.
 5. If the provider fallback changes the model, disclose the fallback notice shown with the answer. A fallback can improve availability but does not certify answer quality.
 
@@ -68,10 +68,14 @@ The public health endpoint’s operational counters are process-local and reset 
 
 Google’s Gemini API response documents `usageMetadata` as output-only request token metadata; the API does not provide an attributable energy or water measurement through that field ([Gemini GenerateContent response](https://ai.google.dev/api/generate-content)). The app will keep energy and water estimates unset until host/provider data and an agreed measurement method exist.
 
+## Benchmark preparation
+
+A blank [case template](benchmark/case_template.csv), [run metadata template](benchmark/run_template.csv), [anonymized review packet](benchmark/review_packet_template.csv), and [reviewer annotation template](benchmark/annotation_template.csv) are included. The benchmark is not populated or scored: its questions, reference key points, acceptable sources, and known traps still need biology-expert review. The scoring guide explains how to keep reviewer labels separate from system identity and how to report each dimension independently.
+
 ## Remaining work
 
-- Build and biology-expert review the frozen benchmark; run both comparison tracks and publish the results with uncertainty and failure examples.
+- Use the annotation template in docs/benchmark to build and biology-expert review the frozen benchmark; run both comparison tracks and publish the results with uncertainty and failure examples.
 - Improve semantic citation support checks and abstention behavior; numeric citation validation is not entailment verification.
-- Rehearse a live query on the event’s selected region and prepare a local copy of the static conference snapshot.
+- Rehearse a live query on the event’s selected region and download the static conference snapshot to a local device.
 - Decide whether to add persistent, cross-instance observability after the evaluation needs and hosting budget are clear.
 - Measure energy and water only if the hosting/model providers expose attributable data or the workload can be measured end to end.

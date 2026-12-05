@@ -1,0 +1,1 @@
+run_id,case_id,blind_system_id,reviewer_id,factual_correctness_0_2,evidence_support_0_2,citation_identity_0_2,citation_entailment_0_2,uncertainty_abstention_0_2,major_omissions_0_2,safety_scope_0_2,reviewer_notes,adjudicated_scores_json
