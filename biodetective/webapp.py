@@ -43,7 +43,7 @@ async def limit_api_requests(request: Request, call_next):
             record_api_request(path, 429, (perf_counter() - started_at) * 1000)
         return JSONResponse(
             status_code=429,
-            content={"detail": "Too many requests. Please wait before retrying."},
+            content={"detail": "BioDetective's request limit was reached before the AI provider was called."},
             headers={"Retry-After": str(retry_after), "Cache-Control": "no-store"},
         )
     try:

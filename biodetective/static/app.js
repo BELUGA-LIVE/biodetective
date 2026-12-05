@@ -648,8 +648,17 @@
   }
 
   async function readError(response) {
-    try { const data = await response.json(); return data.detail || "The request could not be completed."; }
-    catch (_error) { return "The request could not be completed."; }
+    try {
+      const data = await response.json();
+      let message = data.detail || "The request could not be completed.";
+      const retryAfter = Number(response.headers.get("Retry-After"));
+      if (response.status === 429 && Number.isFinite(retryAfter) && retryAfter > 0) {
+        message += " Retry in " + retryAfter + (retryAfter === 1 ? " second." : " seconds.");
+      }
+      return message;
+    } catch (_error) {
+      return "The request could not be completed.";
+    }
   }
 
   async function sendMessage() {
@@ -705,7 +714,7 @@
       pendingFiles = filesToSend;
       renderFileChips();
       const reason = error && error.message ? error.message : "Check your connection and try again.";
-      showToast("Request failed: " + reason + " Your draft and attachments are restored. Review the selected model and retry.", true);
+      showToast("Request failed: " + reason + " Your draft and attachments are restored; no automatic retry was made.", true);
     } finally {
       busy = false; elements.send.disabled = false;
       persist(); renderConversationList(); renderMessages(); elements.prompt.focus();
