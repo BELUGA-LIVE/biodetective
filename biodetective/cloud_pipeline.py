@@ -265,11 +265,11 @@ def _classify(
     for index, article in enumerate(articles):
         item = by_index.get(index, {})
         polarity = str(item.get("polarity", "insufficient")).lower()
-        proposed_polarity = polarity
         if not article.get("abstract"):
             polarity = "insufficient"
         if polarity not in {"supporting", "contradicting", "insufficient"}:
             polarity = "insufficient"
+        proposed_polarity = polarity
         source_quote = _matched_abstract_excerpt(item.get("source_quote"), str(article.get("abstract") or ""))
         if not source_quote:
             polarity = "insufficient"
@@ -363,6 +363,8 @@ def _classify(
         final["next_validation"] = (
             "Review the full text of the affected records or retrieve additional sources before deciding what the evidence supports."
         )
+        for field in ("summary", "major_uncertainty", "next_validation"):
+            final["citation_audit"]["fields"][field] = {"valid_references": [], "removed_references": []}
     return evidence, final
 
 
