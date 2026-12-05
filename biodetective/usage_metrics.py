@@ -14,7 +14,7 @@ _PROMPT_TOKENS = 0
 _RESPONSE_TOKENS = 0
 _TOKEN_REPORTS = 0
 
-_TRACKED_API_ROUTES = (
+TRACKED_API_ROUTES = (
     "/api/chat",
     "/api/investigate",
     "/api/transcribe",
@@ -38,7 +38,7 @@ _PROVIDER_ATTEMPTS: dict[str, dict[str, int | float]] = {
     "gemini": {"attempts": 0, "successes": 0, "failures": 0, "latency_ms_total": 0.0},
     "groq": {"attempts": 0, "successes": 0, "failures": 0, "latency_ms_total": 0.0},
 }
-_API_REQUESTS = {route: _empty_route_metrics() for route in _TRACKED_API_ROUTES}
+_API_REQUESTS = {route: _empty_route_metrics() for route in TRACKED_API_ROUTES}
 
 
 def _token_count(usage: Any, *names: str) -> int | None:
