@@ -1,11 +1,11 @@
 # BioDetective benchmark annotation guide
 
-The CSV template in this folder is intentionally empty: no question, reference answer, benchmark score, or expert label has been invented. Fill it only after the reference set has been reviewed by biology subject-matter reviewers.
+The CSV templates in this folder are intentionally empty: no question, reference answer, benchmark score, or expert label has been invented. Fill it only after the reference set has been reviewed by biology subject-matter reviewers.
 
 ## Study setup
 
 - Freeze the question set, reference key points, acceptable sources, known traps, and scoring rubric before comparing systems.
-- Keep system names hidden from reviewers. Use the same case ID and task conditions for each answer.
+- Keep system names hidden from reviewers. Use the same case ID and task conditions for each answer. Keep the mapping from blind system IDs to actual system names and model versions in a separate evaluator-only file until scoring is locked; reviewer annotations should not expose model identity.
 - Run two tracks: each product's normal researcher workflow, and a controlled-source track that gives every system the same dated source set.
 - Record provider/model version, prompt version, run date, latency, and provider-reported tokens when available. Do not treat token counts as energy measurements.
 - Have two reviewers score independently where feasible. Keep disagreements and adjudication; do not average away serious scientific errors.
