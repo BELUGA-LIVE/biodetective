@@ -18,7 +18,7 @@ from fastapi import Request
 # Limits are requests per window, scoped to one API route and client address.
 _ROUTE_WINDOWS: dict[str, tuple[tuple[int, int], ...]] = {
     "/api/chat": ((60, 12), (3600, 60)),
-    "/api/investigate": ((60, 2), (3600, 10)),
+    "/api/investigate": ((60, 6), (3600, 30)),
     "/api/transcribe": ((60, 3), (3600, 30)),
     "/api/drugforge/search": ((60, 20), (3600, 200)),
     "/api/drugforge/activities": ((60, 10), (3600, 100)),
