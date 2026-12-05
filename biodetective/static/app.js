@@ -428,26 +428,71 @@
     const articles = Array.isArray(data.articles) ? data.articles : [];
     if (articles.length) {
       panel.appendChild(textElement("div", "panel-section-title", "Evidence cards · " + articles.length + " retrieved records"));
+      function sourceIndexedStudyType(article) {
+        const types = Array.isArray(article.publication_types)
+          ? [...new Set(article.publication_types.map(function (value) { return String(value || "").trim(); }).filter(Boolean))]
+          : [];
+        return String(article.publication_type_label || types.join(", ") || "Not indexed").trim() || "Not indexed";
+      }
+      const studyTypes = Array.from(new Set(articles.map(sourceIndexedStudyType)))
+        .sort(function (a, b) { return a.localeCompare(b, undefined, { sensitivity: "base" }); });
+      const filters = document.createElement("div");
+      filters.className = "evidence-filter-toolbar";
+      const studyField = document.createElement("label");
+      studyField.className = "evidence-filter-field";
+      studyField.appendChild(textElement("span", "", "Study type · source-indexed"));
+      const studySelect = document.createElement("select");
+      studySelect.setAttribute("aria-label", "Filter evidence cards by source-indexed study type");
+      function appendOption(select, label, value) {
+        const option = document.createElement("option");
+        option.textContent = label;
+        option.value = value;
+        select.appendChild(option);
+      }
+      appendOption(studySelect, "All study types", "all");
+      studyTypes.forEach(function (studyType) { appendOption(studySelect, studyType, studyType); });
+      studyField.appendChild(studySelect);
+
+      const supportField = document.createElement("label");
+      supportField.className = "evidence-filter-field";
+      supportField.appendChild(textElement("span", "", "Support level"));
+      const supportSelect = document.createElement("select");
+      supportSelect.setAttribute("aria-label", "Filter evidence cards by support level");
+      appendOption(supportSelect, "All support levels", "all");
+      appendOption(supportSelect, "Potential support", "supporting");
+      appendOption(supportSelect, "Potential conflict", "contradicting");
+      appendOption(supportSelect, "Insufficient", "insufficient");
+      supportField.appendChild(supportSelect);
+
+      const resetFilters = textElement("button", "evidence-filter-reset", "Clear filters");
+      resetFilters.type = "button";
+      const resultCount = textElement("span", "evidence-filter-count", "");
+      resultCount.setAttribute("role", "status");
+      resultCount.setAttribute("aria-live", "polite");
+      filters.append(studyField, supportField, resetFilters, resultCount);
+      filters.appendChild(textElement("p", "evidence-filter-help", "Study type uses publication metadata supplied by the source. AI-proposed study design remains in each card for manual verification."));
+
       const list = document.createElement("div"); list.className = "evidence-card-list";
+      const cards = [];
       articles.forEach(function (article, index) {
         const card = document.createElement("article"); card.className = "evidence-card";
+        card.dataset.studyType = sourceIndexedStudyType(article);
         const titleRow = document.createElement("div"); titleRow.className = "evidence-card-title";
         const link = document.createElement("a");
         const articleUrl = safeUrl(article.url || "");
         link.textContent = "[" + (index + 1) + "] " + (article.title || "Untitled source");
         if (articleUrl) { link.href = articleUrl; link.target = "_blank"; link.rel = "noopener noreferrer"; }
-        const polarity = article.evidence && article.evidence.polarity || "insufficient";
-        const polarityLabel = { supporting: "Potential support", contradicting: "Potential conflict", insufficient: "Insufficient" }[polarity] || "Insufficient";
+        const rawPolarity = article.evidence && article.evidence.polarity || "insufficient";
+        const polarity = ["supporting", "contradicting", "insufficient"].includes(rawPolarity) ? rawPolarity : "insufficient";
+        card.dataset.supportLevel = polarity;
+        const polarityLabel = { supporting: "Potential support", contradicting: "Potential conflict", insufficient: "Insufficient" }[polarity];
         const polarityBadge = textElement("span", "polarity-badge " + polarity, polarityLabel);
         polarityBadge.title = "Automated abstract-level classification; verify against the paper.";
         titleRow.append(link, polarityBadge);
         card.appendChild(titleRow);
         const meta = [article.year, article.journal, (article.source_catalogs || []).join(" · ")].filter(Boolean).join(" · ");
         card.appendChild(textElement("p", "evidence-meta", meta || "Metadata only"));
-        const publicationTypes = Array.isArray(article.publication_types)
-          ? [...new Set(article.publication_types.map(function (value) { return String(value || "").trim(); }).filter(Boolean))]
-          : [];
-        const publicationTypeLabel = String(article.publication_type_label || publicationTypes.join(", ") || "Not indexed");
+        const publicationTypeLabel = sourceIndexedStudyType(article);
         const publicationTypeText = "Source-indexed publication type: " + publicationTypeLabel;
         card.appendChild(textElement("p", "evidence-meta", publicationTypeText));
         card.appendChild(textElement("p", "", article.evidence && article.evidence.finding_summary || "No finding summary available."));
@@ -494,8 +539,33 @@
         });
         card.appendChild(contextDetails);
         list.appendChild(card);
+        cards.push(card);
       });
-      panel.appendChild(list);
+      const emptyState = textElement("p", "evidence-filter-empty", "No evidence cards match these filters.");
+      emptyState.hidden = true;
+      function applyEvidenceFilters() {
+        const studyType = studySelect.value;
+        const supportLevel = supportSelect.value;
+        let visibleCount = 0;
+        cards.forEach(function (card) {
+          const matches = (studyType === "all" || card.dataset.studyType === studyType)
+            && (supportLevel === "all" || card.dataset.supportLevel === supportLevel);
+          card.hidden = !matches;
+          if (matches) visibleCount += 1;
+        });
+        resultCount.textContent = "Showing " + visibleCount + " of " + cards.length + " records";
+        emptyState.hidden = visibleCount !== 0;
+        resetFilters.disabled = studyType === "all" && supportLevel === "all";
+      }
+      studySelect.addEventListener("change", applyEvidenceFilters);
+      supportSelect.addEventListener("change", applyEvidenceFilters);
+      resetFilters.addEventListener("click", function () {
+        studySelect.value = "all";
+        supportSelect.value = "all";
+        applyEvidenceFilters();
+      });
+      panel.append(filters, list, emptyState);
+      applyEvidenceFilters();
     }
     parent.appendChild(panel);
   }
