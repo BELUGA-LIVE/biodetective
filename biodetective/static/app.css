@@ -611,7 +611,8 @@ html[data-theme="dark"] {
 .report-guide-body { display: grid; gap: 7px; }
 .report-guide-body p { margin: 0; color: var(--text-soft); font-size: 11px; line-height: 1.6; }
 .report-guide-body strong { color: var(--text); }
-.toast { display: flex; align-items: center; gap: 10px; }\n.toast.visible { pointer-events: auto; }
+.toast { display: flex; align-items: center; gap: 10px; }
+.toast.visible { pointer-events: auto; }
 .toast-message { flex: 1; min-width: 0; }
 .toast-action { flex: 0 0 auto; align-self: center; margin-left: 10px; padding: 6px 10px; border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line)); border-radius: 8px; background: var(--accent-soft); color: var(--accent); font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; }
 .toast-action:disabled { opacity: .62; cursor: wait; }
