@@ -8,7 +8,7 @@ The CSV templates in this folder are intentionally empty: no question, reference
 - Keep system names hidden from reviewers. Use the same case ID and task conditions for each answer. Keep the mapping from blind system IDs to actual system names and model versions in a separate evaluator-only file until scoring is locked; reviewer annotations should not expose model identity.
 - Run two tracks: each product's normal researcher workflow, and a controlled-source track that gives every system the same dated source set.
 - Record provider/model version, prompt version, run date, latency, and provider-reported tokens when available. Do not treat token counts as energy measurements.
-- Have two reviewers score independently where feasible. Keep disagreements and adjudication; do not average away serious scientific errors.
+- Have two reviewers score independently where feasible. Keep disagreements and adjudication; do not average away serious scientific errors. Keep the run metadata evaluator-side. Give reviewers a separate anonymized answer packet containing the question, answer, cited sources, and blind system ID.
 - Do not include unpublished or confidential research questions in a third-party AI service without approval under the relevant provider and institutional policies.
 
 ## Score each dimension separately
