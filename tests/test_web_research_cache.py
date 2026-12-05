@@ -3,7 +3,7 @@
 import unittest
 from unittest.mock import patch
 
-from biodetective.web_research import literature_cache_stats, search_literature
+from biodetective.web_research import _publication_type_label, literature_cache_stats, search_literature
 
 
 class LiteratureCacheTests(unittest.TestCase):
@@ -36,6 +36,7 @@ class LiteratureCacheTests(unittest.TestCase):
         self.assertEqual(first_warnings, [])
         self.assertEqual(second_warnings, [])
         self.assertEqual(second[0]["title"], "Interleukin alpha example study")
+        self.assertEqual(second[0]["publication_type_label"], "Journal Article")
         self.assertEqual(europe.call_count, 1)
         self.assertEqual(openalex.call_count, 1)
         self.assertEqual(crossref.call_count, 1)
@@ -54,6 +55,21 @@ class LiteratureCacheTests(unittest.TestCase):
         self.assertIn("Europe PMC / PubMed search could not be completed.", first_warnings)
         self.assertEqual(first_warnings, second_warnings)
         self.assertEqual(europe.call_count, 2)
+
+class PublicationTypeLabelTests(unittest.TestCase):
+    def test_only_explicit_source_types_receive_category_labels(self):
+        cases = [
+            (["Preprint"], "Preprint"),
+            (["Systematic Review"], "Review"),
+            (["Clinical Trial"], "Clinical trial"),
+            (["Research Article"], "Research article"),
+            (["Journal Article"], "Journal Article"),
+            ([], "Not indexed"),
+        ]
+        for source_types, expected in cases:
+            with self.subTest(source_types=source_types):
+                self.assertEqual(_publication_type_label(source_types), expected)
+
 
 
 if __name__ == "__main__":

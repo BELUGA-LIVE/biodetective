@@ -38,6 +38,7 @@ The DrugForge repository has no test suite at the time of this audit. Its README
 7. Added process-local successful-call counts, average response latency and provider-reported token totals to /api/health. No prompt, key, IP, or request history is stored in these metrics.
 8. Aligned the first-use browser model, server default and Render Blueprint on Gemini 3.5 Flash. Gemini 3.8 Flash remains selectable in Settings.
 9. Added deterministic citation-number validation to `/api/investigate`: synthesis references must map to retrieved records, and per-record evidence text may cite only its own source. The response exposes a citation audit and the report states that number validation does not verify semantic support. Added regression tests.
+10. Exposed source-indexed publication-type labels separately from model-proposed study context in evidence cards. The UI keeps generic source labels intact and shows when a type is not indexed; model-proposed design, model, intervention, directness, and limitations are in a verification-labeled expandable section.
 
 ## Live verification and test status
 
@@ -46,6 +47,7 @@ The DrugForge repository has no test suite at the time of this audit. Its README
 - The offline conference page loaded from the public site and clearly identifies itself as a prepared snapshot, not a live model verdict.
 - Both BioDetective Render services deployed the latest GitHub main commit and expose /api/health.
 - Baseline: nineteen BioDetective unit tests passed in the project Python environment. After the citation-reference change, ten focused scientific-verdict/citation tests pass in an isolated no-provider Python 3.14 run; the full project suite has not yet been rerun after this change.
+- Three focused literature metadata tests pass, including explicit type-label cases and merged-record propagation; Node syntax check passes for the updated evidence-card renderer.
 - No Gemini or Groq completion request was made for these checks. The live health response reports both provider keys as configured; this does not verify available quota or guarantee an answer. Model capacity must be checked with a user-initiated, low-cost rehearsal query.
 - Render's free web services can sleep when idle. The first request after sleep can be slow. The two services have independent process-local cache and metrics.
 
@@ -55,7 +57,7 @@ The DrugForge repository has no test suite at the time of this audit. Its README
 | --- | --- | --- |
 | Semantic literature search / embeddings / FAISS | Not implemented; current retrieval is keyword and metadata based | Benchmark a small local embedding experiment against the existing ranker before adding dependencies or hosted vector infrastructure |
 | Indian institutional sources | Not integrated | Add only sources with stable, documented search access and clear record identifiers; measure coverage before claiming local-context breadth |
-| Publication-type separation | Some publication-type metadata is retrieved; broader study design and evidence classification are model-assisted | Preserve source metadata, expose unknowns, and evaluate classifications on reviewed examples |
+| Publication-type separation | Source-indexed types are explicitly labeled as Preprint, Review, Clinical trial, or Research article only when the index says so; generic values and missing types remain explicit. Model-proposed study context is shown separately and must be checked against the paper | Continue evaluating model classifications on reviewed examples; do not infer study quality from publication type |
 | Citation and evidence verification | Numeric citations are constrained to the retrieved source list and per-record evidence text cannot cite another record; semantic support is still unverified. Abstracts remain incomplete and classifications can be wrong | Add source-to-sentence support checks and expert review before any stronger verdict language |
 | Green intelligence | Literature cache and provider-reported token/latency counters exist; metrics are in-memory and per process | Keep counts descriptive. Do not publish energy/water savings until providers supply attributable infrastructure data |
 | Drug discovery | Integrated search, descriptors and optional assay records; Deep-PK stays in standalone DrugForge | Keep predictions visibly separate from measured assays; any future ADMET or docking integration needs its own validation |
@@ -66,7 +68,7 @@ The DrugForge repository has no test suite at the time of this audit. Its README
 
 ### Priority 1 — Evidence quality
 
-- **biodetective/web_research.py:** retain current source adapters, ranking, deduplication and cache; add source-specific publication-type handling and stable metadata for institutional sources.
+- **biodetective/web_research.py:** retain current source adapters, ranking, deduplication and cache; source-indexed publication types are now normalized conservatively and displayed separately from model-proposed study design. Stable Indian institutional sources remain to be identified and measured.
 - **biodetective/cloud_pipeline.py:** keep proposition-level support/contradiction/insufficient labels and context fields; tighten citations so each generated finding maps to an article record and relevant supplied abstract.
 - **docs/BIODETECTIVE_SCIENTIFIC_SPEC.md:** version changes to the classification rubric and explicitly record what the system cannot infer from abstracts.
 - **tests/:** add fixture-based cases for missing abstracts, wrong identifiers, review/preprint types, contradictory findings, and citations outside the returned record set.
