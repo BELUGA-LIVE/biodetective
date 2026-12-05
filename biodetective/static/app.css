@@ -353,3 +353,133 @@ html[data-theme="dark"] .suggestion-icon.violet { background: #373048; color: #b
   .investigation-panel { padding: 11px; }
 }
 
+
+/* BioDetective glass controls and accessible interaction motion */
+:root {
+  --glass-surface: rgba(255, 255, 255, .74);
+  --glass-raised: rgba(255, 255, 255, .88);
+  --glass-edge: rgba(255, 255, 255, .78);
+  --ambient-mint: rgba(69, 179, 156, .11);
+  --ambient-blue: rgba(82, 132, 218, .075);
+}
+html[data-theme="dark"] {
+  --glass-surface: rgba(34, 38, 43, .78);
+  --glass-raised: rgba(46, 51, 58, .9);
+  --glass-edge: rgba(255, 255, 255, .16);
+  --ambient-mint: rgba(49, 169, 145, .13);
+  --ambient-blue: rgba(77, 117, 202, .12);
+}
+.app-shell {
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 84% 8%, var(--ambient-mint), transparent 36%),
+    radial-gradient(ellipse at 38% 84%, var(--ambient-blue), transparent 48%),
+    var(--canvas);
+}
+.main-pane { background: transparent; }
+.sidebar {
+  background: var(--glass-surface);
+  border-right-color: color-mix(in srgb, var(--glass-edge) 70%, var(--line));
+  -webkit-backdrop-filter: blur(24px) saturate(145%);
+  backdrop-filter: blur(24px) saturate(145%);
+}
+.topbar {
+  background: var(--glass-surface);
+  border-bottom: 1px solid color-mix(in srgb, var(--glass-edge) 65%, var(--line));
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--text) 4%, transparent);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  backdrop-filter: blur(22px) saturate(150%);
+}
+.connection-pill {
+  background: var(--glass-surface);
+  box-shadow: inset 0 1px 0 var(--glass-edge);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  backdrop-filter: blur(12px) saturate(140%);
+}
+.composer-area {
+  border-top: 1px solid color-mix(in srgb, var(--glass-edge) 55%, var(--line));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--glass-surface) 68%, transparent), var(--glass-surface));
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  backdrop-filter: blur(20px) saturate(150%);
+}
+.composer-card {
+  background: var(--glass-raised);
+  border-color: color-mix(in srgb, var(--glass-edge) 55%, var(--line-strong));
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--text) 7%, transparent), inset 0 1px 0 var(--glass-edge);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  backdrop-filter: blur(18px) saturate(145%);
+}
+.info-modal, .history-context-menu {
+  background: var(--glass-raised);
+  border-color: color-mix(in srgb, var(--glass-edge) 58%, var(--line));
+  box-shadow: 0 24px 70px color-mix(in srgb, var(--text) 18%, transparent), inset 0 1px 0 var(--glass-edge);
+  -webkit-backdrop-filter: blur(26px) saturate(150%);
+  backdrop-filter: blur(26px) saturate(150%);
+}
+.app-shell :is(button:not(:disabled), a[href], [role="button"], summary, select) {
+  transition: transform .18s cubic-bezier(.2, .75, .25, 1), background-color .16s ease, color .16s ease, border-color .16s ease, box-shadow .18s ease, opacity .14s ease;
+}
+.app-shell :is(button:not(:disabled), a[href], [role="button"], summary, select):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .app-shell :is(button:not(:disabled), a[href], [role="button"], summary, select):hover {
+    transform: scale(1.025);
+  }
+  .app-shell .suggestion-grid .suggestion-card:hover { transform: translateY(-1px) scale(1.02); }
+  .app-shell .composer-area .send-button:hover { transform: scale(1.06); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app-shell :is(button:not(:disabled), a[href], [role="button"], summary, select):focus-visible {
+    transform: scale(1.015);
+  }
+  .app-shell :is(button:not(:disabled), a[href], [role="button"], summary, select):active {
+    transform: scale(.985);
+  }
+}
+.icon-button:hover, .icon-button:focus-visible,
+.sidebar-action:hover, .sidebar-action:focus-visible,
+.history-item:hover, .history-item:focus-visible,
+.composer-tool:hover, .composer-tool:focus-visible,
+.source-chip:hover, .source-chip:focus-visible,
+.download-report:hover, .download-report:focus-visible,
+.mode-tab:hover, .mode-tab:focus-visible,
+.suggestion-card:hover, .suggestion-card:focus-visible {
+  border-color: color-mix(in srgb, var(--glass-edge) 62%, var(--accent));
+  background: var(--glass-raised);
+  box-shadow: 0 7px 20px color-mix(in srgb, var(--text) 7%, transparent), inset 0 1px 0 var(--glass-edge);
+  -webkit-backdrop-filter: blur(14px) saturate(145%);
+  backdrop-filter: blur(14px) saturate(145%);
+}
+.send-button {
+  border: 1px solid color-mix(in srgb, white 30%, var(--accent));
+  background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 82%, white), var(--accent));
+  box-shadow: 0 5px 15px color-mix(in srgb, var(--accent) 27%, transparent), inset 0 1px 0 color-mix(in srgb, white 48%, transparent);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .sidebar, .topbar, .composer-area, .composer-card, .info-modal, .history-context-menu, .connection-pill {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--surface);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    scroll-behavior: auto !important;
+    transition: none !important;
+  }
+  .app-shell :is(button, a[href], [role="button"], summary, select) { transform: none !important; }
+}
+
+@media (forced-colors: active) {
+  .sidebar, .topbar, .composer-area, .composer-card, .info-modal, .history-context-menu, .connection-pill {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: Canvas;
+    border-color: CanvasText;
+    box-shadow: none;
+  }
+  .app-shell :is(button, a[href], [role="button"], summary, select):focus-visible { outline-color: Highlight; }
+}
