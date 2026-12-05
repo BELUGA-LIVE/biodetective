@@ -22,7 +22,7 @@ from .cloud_pipeline import investigate_claim, investigation_markdown
 from .config import GEMINI_API_KEY, GEMINI_MODEL, GROQ_API_KEY, GROQ_MODEL, MAX_FILE_TEXT_CHARS, MAX_UPLOAD_BYTES
 from .web_research import literature_cache_stats, search_literature
 from .drugforge_api import DrugForgeError, load_activities, search_compound
-from .usage_metrics import record_api_request, usage_metrics_snapshot
+from .usage_metrics import TRACKED_API_ROUTES, record_api_request, usage_metrics_snapshot
 from .rate_limits import retry_after_seconds
 
 
@@ -35,13 +35,7 @@ app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 @app.middleware("http")
 async def limit_api_requests(request: Request, call_next):
     path = request.url.path
-    tracked = request.method == "POST" and path in {
-        "/api/chat",
-        "/api/investigate",
-        "/api/transcribe",
-        "/api/drugforge/search",
-        "/api/drugforge/activities",
-    }
+    tracked = request.method == "POST" and path in TRACKED_API_ROUTES
     started_at = perf_counter() if tracked else None
     retry_after = retry_after_seconds(request)
     if retry_after is not None:
