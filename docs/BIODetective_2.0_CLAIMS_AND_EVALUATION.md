@@ -70,7 +70,7 @@ Google’s Gemini API response documents `usageMetadata` as output-only request 
 
 ## Benchmark preparation
 
-A blank [run metadata template](benchmark/run_template.csv) and [reviewer annotation template](benchmark/annotation_template.csv) are included. The benchmark is not populated or scored: its questions, reference key points, acceptable sources, and known traps still need biology-expert review. The scoring guide explains how to keep reviewer labels separate from system identity and how to report each dimension independently.
+A blank [case template](benchmark/case_template.csv), [run metadata template](benchmark/run_template.csv), [anonymized review packet](benchmark/review_packet_template.csv), and [reviewer annotation template](benchmark/annotation_template.csv) are included. The benchmark is not populated or scored: its questions, reference key points, acceptable sources, and known traps still need biology-expert review. The scoring guide explains how to keep reviewer labels separate from system identity and how to report each dimension independently.
 
 ## Remaining work
 
