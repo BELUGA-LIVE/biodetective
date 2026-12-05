@@ -91,8 +91,21 @@ def health() -> dict[str, Any]:
         "app": APP_NAME,
         "version": APP_VERSION,
         "ai_configured": bool(GEMINI_API_KEY or GROQ_API_KEY),
-        "provider": "Google Gemini with Groq fallback",
-        "providers": {"gemini_configured": bool(GEMINI_API_KEY), "groq_configured": bool(GROQ_API_KEY), "groq_model": GROQ_MODEL if GROQ_API_KEY else None},
+        "provider": (
+            "Google Gemini with Groq fallback"
+            if GEMINI_API_KEY and GROQ_API_KEY
+            else "Google Gemini only; Groq fallback not configured"
+            if GEMINI_API_KEY
+            else "Groq configured; Gemini unavailable"
+            if GROQ_API_KEY
+            else "No AI provider configured"
+        ),
+        "providers": {
+            "gemini_configured": bool(GEMINI_API_KEY),
+            "groq_configured": bool(GROQ_API_KEY),
+            "groq_fallback_available": bool(GEMINI_API_KEY and GROQ_API_KEY),
+            "groq_model": GROQ_MODEL if GROQ_API_KEY else None,
+        },
         "model": GEMINI_MODEL,
         "model_options": MODEL_OPTIONS,
         "literature_sources": ["Europe PMC / PubMed", "OpenAlex", "Crossref"],
