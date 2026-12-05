@@ -460,6 +460,7 @@
           ? context.limitations.filter(function (item) { return typeof item === "string" && item.trim(); }).join("; ")
           : "";
         [
+          ["Proposition assessed", context.relationship || "Not resolved from supplied text"],
           ["Study design", context.study_design || "Unknown"],
           ["Biological model", context.biological_model || "Unknown from supplied text"],
           ["Intervention", context.intervention || "Unknown from supplied text"],
@@ -747,6 +748,7 @@
   async function checkHealth() {
     try {
       const response = await fetch("/api/health");
+      if (!response.ok) throw new Error("Health check failed");
       const data = await response.json();
       if (data.ai_configured) {
         elements.connectionLabel.textContent = "AI configured";
