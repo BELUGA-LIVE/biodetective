@@ -483,3 +483,108 @@ html[data-theme="dark"] {
   }
   .app-shell :is(button, a[href], [role="button"], summary, select):focus-visible { outline-color: Highlight; }
 }
+
+/* More expressive Liquid Glass surfaces and springy tab feedback */
+:root {
+  --glass-surface: rgba(255, 255, 255, .58);
+  --glass-raised: rgba(255, 255, 255, .78);
+  --glass-edge: rgba(255, 255, 255, .96);
+}
+html[data-theme="dark"] {
+  --glass-surface: rgba(34, 38, 43, .66);
+  --glass-raised: rgba(46, 51, 58, .82);
+  --glass-edge: rgba(255, 255, 255, .25);
+}
+.sidebar {
+  background: linear-gradient(145deg, color-mix(in srgb, var(--glass-edge) 34%, transparent), transparent 58%), var(--glass-surface);
+  box-shadow: inset -1px 0 0 color-mix(in srgb, var(--glass-edge) 72%, var(--line)), inset 0 1px 0 var(--glass-edge);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  backdrop-filter: blur(30px) saturate(180%);
+}
+.topbar {
+  background: linear-gradient(125deg, color-mix(in srgb, var(--glass-edge) 38%, transparent), transparent 62%), var(--glass-surface);
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--text) 7%, transparent), inset 0 1px 0 var(--glass-edge);
+  -webkit-backdrop-filter: blur(30px) saturate(185%);
+  backdrop-filter: blur(30px) saturate(185%);
+}
+.connection-pill {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--glass-edge) 42%, transparent), transparent 65%), var(--glass-raised);
+  border-color: color-mix(in srgb, var(--glass-edge) 62%, var(--line));
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--text) 6%, transparent), inset 0 1px 0 var(--glass-edge);
+  -webkit-backdrop-filter: blur(18px) saturate(175%);
+  backdrop-filter: blur(18px) saturate(175%);
+}
+.composer-area {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--glass-surface) 64%, transparent), var(--glass-surface));
+  box-shadow: 0 -16px 38px color-mix(in srgb, var(--text) 7%, transparent), inset 0 1px 0 var(--glass-edge);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
+}
+.composer-card {
+  background: linear-gradient(145deg, color-mix(in srgb, var(--glass-edge) 38%, transparent), transparent 58%), var(--glass-raised);
+  box-shadow: 0 14px 36px color-mix(in srgb, var(--text) 10%, transparent), inset 0 1px 0 var(--glass-edge), inset 0 0 0 1px color-mix(in srgb, var(--glass-edge) 38%, transparent);
+  -webkit-backdrop-filter: blur(26px) saturate(180%);
+  backdrop-filter: blur(26px) saturate(180%);
+}
+.info-modal, .history-context-menu {
+  background: linear-gradient(145deg, color-mix(in srgb, var(--glass-edge) 34%, transparent), transparent 56%), var(--glass-raised);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  backdrop-filter: blur(30px) saturate(180%);
+}
+.app-shell .composer-tabs [role="tab"] {
+  position: relative;
+  border-color: color-mix(in srgb, var(--glass-edge) 58%, var(--line));
+  background: linear-gradient(140deg, color-mix(in srgb, var(--glass-edge) 48%, transparent), transparent 62%), var(--glass-surface);
+  box-shadow: inset 0 1px 0 var(--glass-edge), 0 4px 14px color-mix(in srgb, var(--text) 5%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(175%);
+  backdrop-filter: blur(18px) saturate(175%);
+}
+.app-shell .composer-tabs [role="tab"][aria-selected="true"] {
+  border-color: color-mix(in srgb, var(--accent) 44%, var(--glass-edge));
+  background: linear-gradient(140deg, color-mix(in srgb, var(--glass-edge) 72%, transparent), color-mix(in srgb, var(--accent) 18%, var(--glass-raised)) 62%), var(--glass-raised);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 20%, transparent), inset 0 1px 0 var(--glass-edge), inset 0 0 0 1px color-mix(in srgb, var(--glass-edge) 42%, transparent);
+  color: var(--text);
+  transform: translateY(-1px) scale(1.035);
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  backdrop-filter: blur(24px) saturate(190%);
+}
+@keyframes tab-pop {
+  0% { transform: translateY(2px) scale(.94); }
+  55% { transform: translateY(-3px) scale(1.09); }
+  78% { transform: translateY(0) scale(1.015); }
+  100% { transform: translateY(-1px) scale(1.035); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app-shell .composer-tabs [role="tab"][aria-selected="true"] {
+    animation: tab-pop .42s cubic-bezier(.2, .82, .25, 1.18) both;
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .app-shell .composer-tabs [role="tab"]:hover,
+  .app-shell .composer-tabs [role="tab"]:focus-visible {
+    animation: tab-pop .38s cubic-bezier(.2, .82, .25, 1.18);
+    background: linear-gradient(140deg, color-mix(in srgb, var(--glass-edge) 74%, transparent), color-mix(in srgb, var(--accent) 16%, var(--glass-raised)) 62%), var(--glass-raised);
+    border-color: color-mix(in srgb, var(--accent) 52%, var(--glass-edge));
+    box-shadow: 0 10px 26px color-mix(in srgb, var(--accent) 19%, transparent), inset 0 1px 0 var(--glass-edge);
+    transform: translateY(-2px) scale(1.075);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .sidebar, .topbar, .composer-area, .composer-card, .info-modal, .history-context-menu, .connection-pill,
+  .app-shell .composer-tabs [role="tab"] {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--surface);
+    box-shadow: none;
+  }
+}
+@media (forced-colors: active) {
+  .sidebar, .topbar, .composer-area, .composer-card, .info-modal, .history-context-menu, .connection-pill,
+  .app-shell .composer-tabs [role="tab"] {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: Canvas;
+    border-color: CanvasText;
+    box-shadow: none;
+  }
+}
