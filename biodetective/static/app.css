@@ -596,3 +596,10 @@ html[data-theme="dark"] {
     box-shadow: none;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell .composer-tabs [role="tab"][aria-selected="true"] {
+    animation: none !important;
+    transform: none !important;
+  }
+}
