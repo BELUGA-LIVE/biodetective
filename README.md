@@ -25,10 +25,10 @@ Add the following to `.env.local` and replace the blank key value with the key f
 
 ```dotenv
 GEMINI_API_KEY=your-key-here
-GEMINI_MODEL=gemini-3.5-flash
+GEMINI_MODEL=gemini-3.8-flash
 ```
 
-Keep `.env.local` private and out of source control. Gemini 3.5 Flash is the default selected in the hosted deployment; Gemini 3.8 Flash remains available in Settings. Google applies changing rate and usage quotas to each model; a configured key does not guarantee capacity. Google AI Studio's free tier may use prompts, files, and audio sent to the model to improve products. Do not submit confidential or unpublished material on that tier. Paid projects can incur model charges. Check the current [Gemini pricing](https://ai.google.dev/gemini-api/docs/pricing) and [API terms](https://ai.google.dev/gemini-api/terms) before selecting a project. The app settings let you select Gemini 3.8 Flash, Gemini 3.5 Flash, or Gemini 3.1 Flash-Lite, choose reasoning depth and chat response style, enable or disable scholarly source search in chat, and save personal instructions. These preferences stay in browser storage. The optional `GEMINI_MODEL` environment setting controls the default model.
+Keep `.env.local` private and out of source control. BioDetective now defaults to Gemini 3.8 Flash; supported alternatives are available in Settings. Google applies changing rate and usage quotas to each model; a configured key does not guarantee capacity. Google AI Studio's free tier may use prompts, files, and audio sent to the model to improve products. Do not submit confidential or unpublished material on that tier. Paid projects can incur model charges. Check the current [Gemini pricing](https://ai.google.dev/gemini-api/docs/pricing) and [API terms](https://ai.google.dev/gemini-api/terms) before selecting a project. The app settings let you select Gemini 3.8 Flash, Gemini 3.6 Flash, Gemini 3.5 Flash-Lite, or Gemini 3.1 Flash-Lite, choose reasoning depth and chat response style, enable or disable scholarly source search in chat, and save personal instructions. These preferences stay in browser storage. The optional `GEMINI_MODEL` environment setting controls the default model.
 
 ## Drug discovery workspace
 
