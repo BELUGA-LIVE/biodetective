@@ -50,13 +50,17 @@ Compound search terms and ChEMBL record identifiers are sent from the BioDetecti
 
 ## Privacy and scientific limits
 
-Messages, extracted text from attached documents, and microphone recordings selected for transcription are sent to Gemini for processing. On Google's no-cost API tier, submitted content may be used to improve Google products; avoid confidential or unpublished material. File contents and audio recordings are not stored by BioDetective. Public literature search terms are sent to the named scholarly services. Conversation history stays in browser local storage.
+Messages, extracted text from attached documents, and microphone recordings selected for transcription are sent to Gemini for processing. On Google's no-cost API tier, submitted content may be used to improve Google products; avoid confidential or unpublished material. File contents and audio recordings are not stored by BioDetective. Public literature search terms are sent to the named scholarly services. Conversation history stays in browser local storage. The API limiter briefly keeps a process-random keyed digest derived from the client IP in memory to enforce its published limits; it expires with the hourly window or process restart.
 
 Search coverage is not exhaustive. Retrieved records are candidates, not proof. Automated classifications can misread abstracts and require expert review. BES is an uncalibrated weighted share among retrieved classified records; it is not a truth probability or a validated scientific measure. BioDetective does not replace expert judgment or provide clinical advice. See the [scientific specification](docs/BIODETECTIVE_SCIENTIFIC_SPEC.md).
 
 ## Operations and resource transparency
 
-`GET /api/health` includes process-local successful request counts by provider, average response latency, and token counts only when the provider reports them. These aggregate counters do not store prompts, API keys, visitor identities, or individual request histories. They reset when a service process restarts and remain separate for each Render service instance. Infrastructure energy and water estimates are intentionally unavailable until the hosting and model providers supply documented, attributable data; BioDetective does not infer those figures from token counts.
+`GET /api/health` includes process-local successful request counts by provider, average response latency, and token counts only when the provider reports them. These aggregate counters do not store prompts, API keys, visitor identities, or individual request histories. They reset when a service process restarts and remain separate for each Render service instance.
+
+Anonymous POST requests have per-IP limits: `/api/chat` allows 12 per minute and 60 per hour; `/api/investigate` 2 per minute and 10 per hour; `/api/transcribe` 3 per minute and 30 per hour; `/api/drugforge/search` 20 per minute and 200 per hour; and `/api/drugforge/activities` 10 per minute and 100 per hour. A rejected request returns HTTP 429 with `Retry-After`. People sharing a public IP share these limits. The limiter holds a process-random keyed digest of the IP in memory for up to one hour; it does not log raw IPs. Counters reset on process restart and are separate across workers and Render regions, so this is burst and accidental-abuse protection rather than distributed enforcement. A shared store such as Redis is needed before scaling across multiple processes or regions.
+
+Infrastructure energy and water estimates are intentionally unavailable until the hosting and model providers supply documented, attributable data; BioDetective does not infer those figures from token counts.
 
 The `/conference-demo` page is a prepared, source-linked evidence snapshot. It makes no AI call and does not represent a live literature search or generated scientific verdict.
 
