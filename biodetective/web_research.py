@@ -92,6 +92,35 @@ def _article_key(article: dict[str, Any]) -> str:
     return "title:" + title
 
 
+
+def _publication_type_label(values: Any) -> str:
+    """Classify only publication types explicitly supplied by an index."""
+    if isinstance(values, str):
+        candidates = [values]
+    elif isinstance(values, list):
+        candidates = values
+    else:
+        candidates = []
+    source_types = list(dict.fromkeys(
+        re.sub(r"\s+", " ", str(value or "")).strip()
+        for value in candidates
+        if str(value or "").strip()
+    ))
+    if not source_types:
+        return "Not indexed"
+
+    normalized = [re.sub(r"[-_]+", " ", value).lower() for value in source_types]
+    labels: list[str] = []
+    if any("preprint" in value for value in normalized):
+        labels.append("Preprint")
+    if any(re.search(r"\breview\b", value) for value in normalized):
+        labels.append("Review")
+    if any("clinical trial" in value for value in normalized):
+        labels.append("Clinical trial")
+    if any(re.search(r"\b(?:research|original) article\b", value) for value in normalized):
+        labels.append("Research article")
+    return ", ".join(dict.fromkeys(labels)) if labels else ", ".join(source_types)
+
 def _article(
     *,
     title: str,
@@ -337,6 +366,8 @@ def search_literature(queries: list[str], claim: str, limit: int = 18) -> tuple[
                 previous["url"] = "https://pubmed.ncbi.nlm.nih.gov/" + previous["pmid"] + "/"
 
     articles = list(merged.values())
+    for article in articles:
+        article["publication_type_label"] = _publication_type_label(article.get("publication_types"))
     query_text = " ".join([claim, *clean_queries])
     articles.sort(
         key=lambda item: (
