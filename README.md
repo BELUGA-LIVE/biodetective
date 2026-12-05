@@ -4,7 +4,7 @@
 
 ## Public service
 
-The public BioDetective service runs from Oregon at https://biodetective-west.onrender.com. User-facing page requests sent to the former Singapore URL are forwarded to Oregon; `/api/health` remains local for Render monitoring. Reload an older Singapore tab to continue on Oregon. The Singapore service's outbound network location is rejected by Google Gemini, so Oregon handles public AI queries.
+The public BioDetective service runs from Oregon at https://biodetective-west.onrender.com. Page requests sent to the former Singapore URL redirect to Oregon, and API requests from already-open Singapore tabs are proxied server-to-server to Oregon; `/api/health` remains local for Render monitoring. Reload an older tab to continue directly on Oregon. The Singapore service's outbound network location is rejected by Google Gemini, so Oregon handles public AI queries.
 
 BioDetective is a Python web application for asking biology questions and investigating biological claims in a clean, ChatGPT-inspired research workspace. Gemini handles language generation and voice transcription. Chat and claim searches retrieve candidate papers from Europe PMC / PubMed, OpenAlex, and Crossref.
 
