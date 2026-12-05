@@ -10,7 +10,6 @@ from pathlib import PurePath, PureWindowsPath
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request, UploadFile
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from .cloud_ai import APIError
@@ -33,13 +32,7 @@ app = FastAPI(title=APP_NAME, version=APP_VERSION)
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 PUBLIC_ORIGIN = "https://biodetective-west.onrender.com"
-LEGACY_ORIGIN = "https://biodetective-c8im.onrender.com"
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=[LEGACY_ORIGIN],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+LEGACY_HOST = "biodetective-c8im.onrender.com"
 
 
 @app.middleware("http")
@@ -70,11 +63,10 @@ async def limit_api_requests(request: Request, call_next):
 @app.middleware("http")
 async def route_legacy_public_traffic(request: Request, call_next):
     """Forward the former Singapore service to the working Oregon deployment."""
-    legacy_host = "biodetective-c8im.onrender.com"
     method = request.method.upper()
     if (
-        (request.url.hostname or "").lower() == legacy_host
-        and method in {"GET", "HEAD", "POST"}
+        (request.url.hostname or "").lower() == LEGACY_HOST
+        and method in {"GET", "HEAD"}
         and request.url.path != "/api/health"
     ):
         target = f"{PUBLIC_ORIGIN}{request.url.path}"
