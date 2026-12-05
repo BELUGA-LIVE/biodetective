@@ -56,11 +56,8 @@ button { color: inherit; }
 .app-shell { width: 100%; min-height: 100vh; display: flex; overflow: hidden; background: var(--canvas); }
 .sidebar { z-index: 20; display: flex; flex: 0 0 264px; flex-direction: column; height: 100vh; padding: 20px 13px 12px; background: var(--sidebar); border-right: 1px solid var(--line); transition: transform .24s ease, background .2s ease; }
 .brand-row { display: flex; align-items: center; gap: 11px; padding: 2px 9px 27px; }
-.brand-mark { width: 31px; height: 31px; display: inline-flex; align-items: center; justify-content: center; gap: 2px; border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent); border-radius: 10px; background: var(--accent-soft); transform: rotate(-7deg); }
-.brand-mark span { display: block; width: 4px; border-radius: 4px; background: var(--accent); transform: rotate(7deg); }
-.brand-mark span:nth-child(1) { height: 10px; opacity: .68; }
-.brand-mark span:nth-child(2) { height: 17px; }
-.brand-mark span:nth-child(3) { height: 12px; opacity: .8; }
+.brand-logo { width: 31px; height: 31px; display: block; flex: 0 0 auto; object-fit: contain; }
+.brand-logo.small { width: 25px; height: 25px; }
 .brand-copy { min-width: 0; display: flex; flex: 1; flex-direction: column; gap: 3px; }
 .brand-copy strong { font-family: var(--display); font-size: 15px; font-weight: 800; letter-spacing: -.55px; }
 .brand-copy small { color: var(--text-faint); font-size: 8px; font-weight: 700; letter-spacing: 1.25px; }
@@ -307,11 +304,8 @@ html[data-theme="dark"] .suggestion-icon.violet { background: #373048; color: #b
   .topbar { height: 52px; flex-basis: 52px; padding: 0 12px; }
   .topbar-left { gap: 8px; }
   .mobile-brand { display: inline-flex; align-items: center; gap: 7px; font-family: var(--display); font-size: 13px; letter-spacing: -.3px; }
-  .brand-mark.small { width: 25px; height: 25px; border-radius: 8px; }
-  .brand-mark.small span { width: 3px; }
-  .brand-mark.small span:nth-child(1) { height: 8px; }
-  .brand-mark.small span:nth-child(2) { height: 13px; }
-  .brand-mark.small span:nth-child(3) { height: 9px; }
+  .brand-logo { width: 25px; height: 25px; }
+  .brand-logo.small { width: 22px; height: 22px; }
   .workspace-selector { display: none; }
   .top-theme { display: inline-flex; }
   .settings-top-button { display: inline-flex; }
