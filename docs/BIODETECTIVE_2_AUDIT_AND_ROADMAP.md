@@ -24,6 +24,7 @@ The work preserves the existing products. It does not claim that the full BioDet
 | Integrated drug workspace | biodetective/drugforge_api.py and the DrugForge page/browser assets | Keep the focused lookup-and-evidence bridge; full-service ADMET stays a deliberate separate action |
 | Client history | Chat history and compound shortlist live in each visitor's browser | No server-side account or shared research database exists |
 | Hosting | Both applications are separate free Render web services linked to GitHub main | Keep the existing hosts for now; expect free-service cold starts |
+| API request limits | BioDetective applies per-route, per-IP process-local limits to chat, investigation, transcription, and DrugForge proxy POST routes | Use a shared store if scaling across processes or regions |
 
 The DrugForge repository has no test suite at the time of this audit. Its README documents an in-memory per-IP limiter, local-browser shortlists, optional Deep-PK submissions, and that its conformer is not a docking result. The repository exposes analyze, compound search, assay lookup, and ADMET routes; no docking endpoint was found.
 
@@ -39,6 +40,7 @@ The DrugForge repository has no test suite at the time of this audit. Its README
 8. Aligned the first-use browser model, server default and Render Blueprint on Gemini 3.5 Flash. Gemini 3.8 Flash remains selectable in Settings.
 9. Added deterministic citation-number validation to `/api/investigate`: synthesis references must map to retrieved records, and per-record evidence text may cite only its own source. The response exposes a citation audit and the report states that number validation does not verify semantic support. Added regression tests.
 10. Exposed source-indexed publication-type labels separately from model-proposed study context in evidence cards. The UI keeps generic source labels intact and shows when a type is not indexed; model-proposed design, model, intervention, directness, and limitations are in a verification-labeled expandable section.
+11. Added per-IP limits to the five public API POST routes. Limits return HTTP 429 with `Retry-After`; process-local keyed digests expire within one hour, and the README documents shared-IP effects plus the need for a shared store when scaling.
 
 ## Live verification and test status
 
@@ -46,6 +48,7 @@ The DrugForge repository has no test suite at the time of this audit. Its README
 - The literature-question button returned to BioDetective with a draft question; it did not send an AI request.
 - The offline conference page loaded from the public site and clearly identifies itself as a prepared snapshot, not a live model verdict.
 - Both BioDetective Render services deployed the latest GitHub main commit and expose /api/health.
+- The API rate-limit change was deployed to both BioDetective regions; the 429 thresholds were not exercised in this deployment check.
 - Baseline: nineteen BioDetective unit tests passed in the project Python environment. After the citation-reference change, ten focused scientific-verdict/citation tests pass in an isolated no-provider Python 3.14 run; the full project suite has not yet been rerun after this change.
 - Three focused literature metadata tests pass, including explicit type-label cases and merged-record propagation; Node syntax check passes for the updated evidence-card renderer.
 - No Gemini or Groq completion request was made for these checks. The live health response reports both provider keys as configured; this does not verify available quota or guarantee an answer. Model capacity must be checked with a user-initiated, low-cost rehearsal query.
@@ -76,6 +79,7 @@ The DrugForge repository has no test suite at the time of this audit. Its README
 ### Priority 2 — Conference operations
 
 - **biodetective/usage_metrics.py:** keep privacy-preserving process counters; later export aggregate snapshots only if a durable store and retention policy are intentionally selected.
+- **biodetective/rate_limits.py:** current route limits are process-local and per IP; use a shared store before adding workers or regions.
 - **biodetective/webapp.py:** keep health checks operational and avoid exposing provider secrets. Run a short user-approved provider rehearsal before the conference; no automatic quota-consuming preflight is possible.
 - **DrugForge app.py:** add endpoint tests and monitor public-data service failures before changing the API contract.
 - **Render services:** keep free hosting for the demo, disclose cold starts, and have the offline demo ready as the no-quota fallback.

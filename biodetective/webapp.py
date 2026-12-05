@@ -9,7 +9,7 @@ from pathlib import PurePath, PureWindowsPath
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from .cloud_ai import APIError
 from starlette.concurrency import run_in_threadpool
@@ -22,12 +22,25 @@ from .config import GEMINI_API_KEY, GEMINI_MODEL, GROQ_API_KEY, GROQ_MODEL, MAX_
 from .web_research import literature_cache_stats, search_literature
 from .drugforge_api import DrugForgeError, load_activities, search_compound
 from .usage_metrics import usage_metrics_snapshot
+from .rate_limits import retry_after_seconds
 
 
 STATIC_DIR = os.path.join(os.path.dirname(__file__), "static")
 TEMPLATE_PATH = os.path.join(os.path.dirname(__file__), "templates", "index.html")
 app = FastAPI(title=APP_NAME, version=APP_VERSION)
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
+
+@app.middleware("http")
+async def limit_api_requests(request: Request, call_next):
+    retry_after = retry_after_seconds(request)
+    if retry_after is not None:
+        return JSONResponse(
+            status_code=429,
+            content={"detail": "Too many requests. Please wait before retrying."},
+            headers={"Retry-After": str(retry_after), "Cache-Control": "no-store"},
+        )
+    return await call_next(request)
 
 
 @app.get("/", include_in_schema=False)
