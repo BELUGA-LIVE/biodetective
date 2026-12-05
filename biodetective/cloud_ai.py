@@ -141,10 +141,18 @@ def _generate_content(
                 status = 0
             message = str(getattr(exc, "message", "") or exc).lower()
             safety_error = any(term in message for term in ("safety", "blocked", "prohibited"))
-            request_model_error = status in {400, 404} and any(term in message for term in (
-                "model", "thinking", "invalid argument", "invalid_argument",
-                "unsupported", "not supported", "unavailable"
-            ))
+            location_restricted = (
+                status == 400
+                and "user location is not supported for the api use" in message
+            )
+            request_model_error = (
+                status in {400, 404}
+                and not location_restricted
+                and any(term in message for term in (
+                    "model", "thinking", "invalid argument", "invalid_argument",
+                    "unsupported", "not supported", "unavailable"
+                ))
+            )
             retryable = status in {429, 503} or request_model_error
             _LOGGER.warning("Gemini request failed: model=%s status=%s message=%s", candidate, status, message[:180])
             last_error = exc
