@@ -19,16 +19,16 @@ from .usage_metrics import record_provider_attempt, record_success
 
 
 MODEL_OPTIONS = [
-    {"id": "gemini-3.8-flash", "label": "Gemini 3.8 Flash", "description": "Most capable Flash · complex reasoning"},
-    {"id": "gemini-3.5-flash", "label": "Gemini 3.5 Flash", "description": "Balanced · routine research tasks"},
-    {"id": "gemini-3.5-flash-lite", "label": "Gemini 3.5 Flash-Lite", "description": "Fast · high-throughput fallback"},
-    {"id": "gemini-3.1-flash-lite", "label": "Gemini 3.1 Flash-Lite", "description": "Fastest · shorter tasks"},
+    {"id": "gemini-3.8-flash", "label": "Gemini 3.8 Flash", "description": "Strong reasoning · complex research tasks"},
+    {"id": "gemini-3.6-flash", "label": "Gemini 3.6 Flash", "description": "Balanced · everyday research tasks"},
+    {"id": "gemini-3.5-flash-lite", "label": "Gemini 3.5 Flash-Lite", "description": "Fast and cost-efficient · high-throughput tasks"},
+    {"id": "gemini-3.1-flash-lite", "label": "Gemini 3.1 Flash-Lite", "description": "Lightweight · shorter tasks"},
 ]
 ALLOWED_MODELS = {item["id"] for item in MODEL_OPTIONS}
 ALLOWED_REASONING = {"low", "medium", "high"}
 _CAPACITY_FALLBACKS = {
-    "gemini-3.8-flash": ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"],
-    "gemini-3.5-flash": ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"],
+    "gemini-3.8-flash": ["gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"],
+    "gemini-3.6-flash": ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"],
     "gemini-3.5-flash-lite": ["gemini-3.1-flash-lite"],
     "gemini-3.1-flash-lite": [],
 }
