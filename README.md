@@ -62,7 +62,7 @@ Anonymous POST requests have per-IP limits: `/api/chat` allows 12 per minute and
 
 Infrastructure energy and water estimates are intentionally unavailable until the hosting and model providers supply documented, attributable data; BioDetective does not infer those figures from token counts.
 
-The `/conference-demo` page is a prepared, source-linked evidence snapshot. It makes no AI call and does not represent a live literature search or generated scientific verdict.
+The `/conference-demo` page is a prepared, source-linked evidence snapshot. It makes no AI call and does not represent a live literature search or generated scientific verdict. See [measurement, benchmarking, and conference readiness](docs/BIODetective_2.0_CLAIMS_AND_EVALUATION.md) for the claim boundaries and comparison plan.
 
 ## Architecture
 
