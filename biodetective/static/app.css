@@ -427,8 +427,8 @@ html[data-theme="dark"] {
   .app-shell :is(button:not(:disabled), a[href], [role="button"], summary, select):hover {
     transform: scale(1.025);
   }
-  .app-shell .suggestion-card:hover { transform: translateY(-1px) scale(1.02); }
-  .app-shell .send-button:hover { transform: scale(1.06); }
+  .app-shell .suggestion-grid .suggestion-card:hover { transform: translateY(-1px) scale(1.02); }
+  .app-shell .composer-area .send-button:hover { transform: scale(1.06); }
 }
 @media (prefers-reduced-motion: no-preference) {
   .app-shell :is(button:not(:disabled), a[href], [role="button"], summary, select):focus-visible {
@@ -471,4 +471,15 @@ html[data-theme="dark"] {
     transition: none !important;
   }
   .app-shell :is(button, a[href], [role="button"], summary, select) { transform: none !important; }
+}
+
+@media (forced-colors: active) {
+  .sidebar, .topbar, .composer-area, .composer-card, .info-modal, .history-context-menu, .connection-pill {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: Canvas;
+    border-color: CanvasText;
+    box-shadow: none;
+  }
+  .app-shell :is(button, a[href], [role="button"], summary, select):focus-visible { outline-color: Highlight; }
 }
