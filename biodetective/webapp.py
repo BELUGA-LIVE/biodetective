@@ -255,7 +255,13 @@ def _api_error(exc: Exception) -> HTTPException:
         if status == 404:
             return HTTPException(status_code=502, detail="The selected Gemini model is unavailable to this project. Choose another model in BioDetective Settings.")
         if status == 400:
-            return HTTPException(status_code=502, detail="Gemini could not accept this request. Check the selected model and try again.")
+            if any(term in message for term in ("safety", "blocked", "prohibited")):
+                return HTTPException(status_code=400, detail="Gemini blocked this request under its safety rules. Rephrase it as a high-level biology question.")
+            if any(term in message for term in ("token", "context length", "too large", "too long", "payload")):
+                return HTTPException(status_code=413, detail="The prompt or attached material exceeded Gemini's input limit. Shorten it or remove an attachment, then try again.")
+            if any(term in message for term in ("model", "thinking", "unsupported", "not supported", "unavailable")):
+                return HTTPException(status_code=502, detail="Gemini rejected this model or setting. Choose Gemini 3.8 Flash in BioDetective Settings and try again.")
+            return HTTPException(status_code=502, detail="Gemini rejected the request as invalid. BioDetective now defaults to Gemini 3.8 Flash; if you attached a file, retry without it or shorten the prompt.")
         if status >= 500:
             if status == 503 and ("high demand" in message or "overloaded" in message):
                 return HTTPException(
