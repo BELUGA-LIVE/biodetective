@@ -10,7 +10,7 @@
     :root{color-scheme:dark;--bg:#11151b;--panel:#1a2029;--line:#303946;--text:#f1f5fa;--muted:#b6c1d0;--blue:#9dc5ff;--green:#9be4c0;--gold:#f4d27d}
     *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -18%,#25364a 0,transparent 52%),var(--bg);color:var(--text);font:16px/1.6 "DM Sans",Segoe UI,system-ui,sans-serif}
     a{color:var(--blue);text-underline-offset:3px}.wrap{width:min(980px,calc(100% - 36px));margin:0 auto;padding:26px 0 64px}
-    header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:46px}.brand{font-weight:750;letter-spacing:.01em;color:var(--text);text-decoration:none}.nav{display:flex;gap:16px;flex-wrap:wrap;font-size:14px}
+    header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:46px}.brand{display:flex;align-items:center;gap:9px;font-weight:750;letter-spacing:.01em;color:var(--text);text-decoration:none}.brand-logo{width:27px;height:27px;flex:0 0 auto}.nav{display:flex;gap:16px;flex-wrap:wrap;font-size:14px}
     .eyebrow{display:inline-flex;align-items:center;gap:8px;border:1px solid #42604e;border-radius:99px;padding:5px 11px;color:var(--green);font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}.dot{width:8px;height:8px;border-radius:50%;background:var(--green)}
     h1{font-size:clamp(34px,6vw,56px);line-height:1.08;letter-spacing:-.045em;margin:18px 0 14px}.lead{max-width:760px;color:var(--muted);font-size:18px;margin:0 0 26px}.callout{background:#1a2b25;border:1px solid #355344;border-radius:14px;padding:16px 18px;color:#d7f4e5;margin:22px 0 30px}
     .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.card{border:1px solid var(--line);background:linear-gradient(140deg,#1d2631,#171c24);border-radius:16px;padding:21px}.card h2{font-size:17px;margin:0 0 11px}.card p{margin:0;color:var(--muted)}.card + .card{margin:0}
@@ -22,7 +22,19 @@
 <body>
   <main class="wrap">
     <header>
-      <a class="brand" href="/">BioDetective <span aria-hidden="true">·</span> Research workspace</a>
+      <a class="brand" href="/"><svg class="brand-logo" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="lens" x1="10" y1="10" x2="45" y2="44" gradientUnits="userSpaceOnUse"><stop stop-color="#7BE8CF"/><stop offset="1" stop-color="#38B9B5"/></linearGradient>
+          <linearGradient id="handle" x1="40" y1="39" x2="54" y2="53" gradientUnits="userSpaceOnUse"><stop stop-color="#E6F59A"/><stop offset="1" stop-color="#A7D976"/></linearGradient>
+        </defs>
+        <rect x="2" y="2" width="60" height="60" rx="18" fill="#132832"/>
+        <circle cx="27" cy="27" r="17" fill="#183C43" stroke="url(#lens)" stroke-width="3"/>
+        <path d="M39.5 39.5 52 52" fill="none" stroke="url(#handle)" stroke-width="5" stroke-linecap="round"/>
+        <path d="M19.5 16.5c15 3.3 15 7.3 0 10.6s-11.2 9.6 3.8 13" fill="none" stroke="#D8FFF0" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M34.5 16.5c-15 3.3-15 7.3 0 10.6s11.2 9.6-3.8 13" fill="none" stroke="#76DCC8" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M24 18.2h6M21 23.3h12M21 28.5h12M23 33.7h8M26 38.8h3" fill="none" stroke="#DDF28C" stroke-width="1.8" stroke-linecap="round" opacity=".92"/>
+        <circle cx="48.5" cy="15.5" r="2" fill="#DDF28C"/>
+      </svg><span>BioDetective <span aria-hidden="true">·</span> Research workspace</span></a>
       <nav class="nav" aria-label="Workspaces"><a href="/">BioDetective</a><a href="/drugforge">DrugForge</a></nav>
     </header>
     <div class="eyebrow"><span class="dot" aria-hidden="true"></span> Conference demo · no AI call</div>
