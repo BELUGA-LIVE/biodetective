@@ -269,6 +269,7 @@ def _classify(
             polarity = "insufficient"
         if polarity not in {"supporting", "contradicting", "insufficient"}:
             polarity = "insufficient"
+        proposed_polarity = polarity
         source_quote = _matched_abstract_excerpt(item.get("source_quote"), str(article.get("abstract") or ""))
         if not source_quote:
             polarity = "insufficient"
@@ -286,6 +287,7 @@ def _classify(
                 "article_index": index,
                 "relationship_ids": [str(value) for value in rel_ids if str(value) in valid_relationships],
                 "polarity": polarity,
+                "model_proposed_polarity": proposed_polarity,
                 "finding_summary": str(item.get("finding_summary") or ("Metadata only; finding cannot be assessed." if not article.get("abstract") else "The abstract did not yield a usable finding summary.")),
                 "relationship": str(item.get("relationship") or "Not resolved from supplied text."),
                 "study_design": design,
@@ -340,6 +342,27 @@ def _classify(
             "scope": "Numeric references and exact quote text were checked against supplied records; neither check verifies semantic support for a statement.",
         },
     }
+    unverified_proposed_count = sum(
+        1
+        for item in evidence
+        if item.get("model_proposed_polarity") in {"supporting", "contradicting"}
+        and item.get("source_quote_status") != "exact_abstract_match"
+    )
+    final["citation_audit"]["unverified_proposed_classifications"] = unverified_proposed_count
+    final["citation_audit"]["synthesis_withheld"] = bool(unverified_proposed_count)
+    if unverified_proposed_count:
+        final["summary"] = (
+            f"Synthesis withheld: {unverified_proposed_count} non-insufficient model-proposed classification(s) "
+            "had no sufficiently long exact passage matching the retrieved abstract. Those records were counted as insufficient. "
+            "Review the full papers or retrieve additional sources before drawing a conclusion."
+        )
+        final["major_uncertainty"] = (
+            f"{unverified_proposed_count} model-proposed classification(s) lacked a matched abstract passage and were excluded from the evidence count. "
+            + final["major_uncertainty"]
+        )
+        final["next_validation"] = (
+            "Review the full text of the affected records or retrieve additional sources before deciding what the evidence supports."
+        )
     return evidence, final
 
 
