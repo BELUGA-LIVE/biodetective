@@ -6,7 +6,7 @@
   const THEME_KEY = "biodetective.web.theme.v1";
   const PREFERENCES_KEY = "biodetective.web.preferences.v1";
   const DEFAULT_PREFERENCES = {
-    model: "gemini-3.5-flash",
+    model: "gemini-3.8-flash",
     reasoning_effort: "medium",
     style: "balanced",
     web_search: true,
@@ -14,7 +14,7 @@
   };
   const MODEL_LABELS = {
     "gemini-3.8-flash": "Gemini 3.8 Flash",
-    "gemini-3.5-flash": "Gemini 3.5 Flash",
+    "gemini-3.6-flash": "Gemini 3.6 Flash",
     "gemini-3.5-flash-lite": "Gemini 3.5 Flash-Lite",
     "gemini-3.1-flash-lite": "Gemini 3.1 Flash-Lite",
   };
@@ -705,7 +705,7 @@
       pendingFiles = filesToSend;
       renderFileChips();
       const reason = error && error.message ? error.message : "Check your connection and try again.";
-      showToast("Request failed: " + reason + " Your draft and attachments are restored; no automatic retry was made.", true);
+      showToast("Request failed: " + reason + " Your draft and attachments are restored. Review the selected model and retry.", true);
     } finally {
       busy = false; elements.send.disabled = false;
       persist(); renderConversationList(); renderMessages(); elements.prompt.focus();
