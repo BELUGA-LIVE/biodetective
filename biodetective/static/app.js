@@ -36,9 +36,11 @@
   let mode = "chat";
   let pendingFiles = [];
   let busy = false;
+  let retryRequest = null;
   let recorder = null;
   let recordingTimer = null;
   let toastTimer = null;
+  let toastCountdownTimer = null;
   let searchInput = null;
   let searchTerm = "";
   let contextConversationId = null;
@@ -329,6 +331,27 @@
     headerActions.appendChild(exportButton); header.appendChild(headerActions);
     panel.appendChild(header);
 
+    const guide = document.createElement("details");
+    guide.className = "report-guide";
+    guide.open = true;
+    guide.appendChild(textElement("summary", "", "How to read this report"));
+    const guideBody = document.createElement("div");
+    guideBody.className = "report-guide-body";
+    [
+      ["Automated screening", "This is a provisional AI review of retrieved records, not a final scientific conclusion or clinical advice."],
+      ["Evidence labels", "Potential support and conflict are model-proposed. Insufficient means the available record did not resolve the claim; it is not evidence against it."],
+      ["Text receipts", "An exact match confirms that a passage appears in the abstract. It does not prove the passage supports the claim; open and review the paper."],
+      ["Pilot BES", "This is an uncalibrated weighted share among retrieved records labeled support or conflict. Insufficient records are excluded. It is not a probability that the claim is true."],
+      ["Study context", "Publication types may be source-indexed. Other design or model details are AI-proposed and should be checked against the full paper."],
+    ].forEach(function (item) {
+      const line = document.createElement("p");
+      line.appendChild(textElement("strong", "", item[0] + ":"));
+      line.appendChild(document.createTextNode(" " + item[1]));
+      guideBody.appendChild(line);
+    });
+    guide.appendChild(guideBody);
+    panel.appendChild(guide);
+
     const verdict = data.verdict || {};
     const verdictTone = {
       support_detected: "support",
@@ -603,12 +626,57 @@
     document.querySelector('meta[name="theme-color"]').content = next === "dark" ? "#212121" : "#ffffff";
   }
 
-  function showToast(message, isError) {
-    elements.toast.textContent = message;
-    elements.toast.classList.toggle("error", Boolean(isError));
-    elements.toast.classList.add("visible");
+  function showToast(message, isError, action) {
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { elements.toast.classList.remove("visible"); }, 4200);
+    if (toastCountdownTimer) {
+      clearInterval(toastCountdownTimer);
+      toastCountdownTimer = null;
+    }
+    elements.toast.replaceChildren(textElement("span", "toast-message", message));
+    elements.toast.classList.toggle("error", Boolean(isError));
+
+    if (action && typeof action.onClick === "function") {
+      const button = textElement("button", "toast-action", action.label || "Retry");
+      button.type = "button";
+      let remaining = Math.max(0, Math.ceil(Number(action.waitSeconds) || 0));
+      if (remaining > 0) {
+        button.disabled = true;
+        button.textContent = "Retry in " + remaining + "s";
+        toastCountdownTimer = setInterval(function () {
+          remaining -= 1;
+          if (remaining <= 0) {
+            clearInterval(toastCountdownTimer);
+            toastCountdownTimer = null;
+            button.disabled = false;
+            button.textContent = action.label || "Retry";
+          } else {
+            button.textContent = "Retry in " + remaining + "s";
+          }
+        }, 1000);
+      }
+      button.addEventListener("click", function () {
+        if (button.disabled) return;
+        clearTimeout(toastTimer);
+        if (toastCountdownTimer) {
+          clearInterval(toastCountdownTimer);
+          toastCountdownTimer = null;
+        }
+        elements.toast.classList.remove("visible");
+        action.onClick();
+      });
+      elements.toast.appendChild(button);
+    }
+
+    elements.toast.classList.add("visible");
+    const waitSeconds = Math.max(0, Math.ceil(Number(action && action.waitSeconds) || 0));
+    const duration = action ? Math.max(20000, (waitSeconds + 5) * 1000) : 6000;
+    toastTimer = setTimeout(function () {
+      elements.toast.classList.remove("visible");
+      if (toastCountdownTimer) {
+        clearInterval(toastCountdownTimer);
+        toastCountdownTimer = null;
+      }
+    }, duration);
   }
 
   function renderFileChips() {
@@ -648,32 +716,120 @@
   }
 
   async function readError(response) {
+    let message = "BioDetective returned an unreadable error response.";
     try {
       const data = await response.json();
-      let message = data.detail || "The request could not be completed.";
-      const retryAfter = Number(response.headers.get("Retry-After"));
-      if (response.status === 429 && Number.isFinite(retryAfter) && retryAfter > 0) {
-        message += " Retry in " + retryAfter + (retryAfter === 1 ? " second." : " seconds.");
-      }
-      return message;
+      if (typeof data.detail === "string" && data.detail.trim()) message = data.detail.trim();
+      else if (typeof data.message === "string" && data.message.trim()) message = data.message.trim();
     } catch (_error) {
-      return "The request could not be completed.";
+      // Keep the status code so the recovery message can still be specific.
     }
+    return {
+      status: Number(response.status) || 0,
+      retryAfter: Math.max(0, Number(response.headers.get("Retry-After")) || 0),
+      message: message,
+    };
   }
 
-  async function sendMessage() {
+  function classifyRequestFailure(error) {
+    const status = Number(error && error.status) || 0;
+    const retryAfter = Math.max(0, Math.ceil(Number(error && error.retryAfter) || 0));
+    const detail = String(error && error.message || "").trim();
+    const lower = detail.toLowerCase();
+
+    if (status === 429 && /quota|usage limit|resource exhausted/.test(lower)) {
+      return {
+        message: "The AI provider's quota has been reached. This is a usage limit, not a connection problem. Wait for it to reset, or check whether another configured model has quota before selecting it in Settings.",
+        retryable: false,
+      };
+    }
+    if (status === 429) {
+      const canRetryAfterCooldown = retryAfter > 0 && retryAfter <= 30;
+      return {
+        message: retryAfter
+          ? "BioDetective's short-term request limit was reached. The AI provider was not called. Wait " + retryAfter + " seconds, then retry."
+          : "BioDetective is temporarily rate-limiting requests. Wait briefly before sending again.",
+        retryable: canRetryAfterCooldown,
+        waitSeconds: retryAfter,
+      };
+    }
+
+    if (/api key|credentials|configuration|not configured|unsupported location|regional access/.test(lower)) {
+      return {
+        message: detail || "The AI provider needs configuration before this request can run.",
+        retryable: false,
+      };
+    }
+    if (status === 504 || /timed out|did not respond in time/.test(lower)) {
+      return {
+        message: "BioDetective timed out waiting for the AI service. Check recent chats before retrying; the request may have completed.",
+        retryable: true,
+      };
+    }
+    if (error && error.name === "TypeError" && !status) {
+      return {
+        message: "BioDetective couldn't get a response from the server. Check recent chats first; if no answer appears, check your internet connection and retry.",
+        retryable: true,
+      };
+    }
+    if ([500, 502, 503].includes(status)) {
+      if (/could not connect|cannot reach|couldn't connect|couldn't get a response/.test(lower)) {
+        return {
+          message: "BioDetective couldn't connect to its AI service. Check the connection and retry.",
+          retryable: true,
+        };
+      }
+      return {
+        message: "The AI service is temporarily unavailable. Wait briefly, then retry.",
+        retryable: true,
+      };
+    }
+    return {
+      message: detail || "BioDetective could not complete the request. Check the question or settings before trying again.",
+      retryable: false,
+    };
+  }
+
+  function retryLastRequest() {
+    const snapshot = retryRequest;
+    if (!snapshot || busy) return;
+    const draftMatches = elements.prompt.value.trim() === snapshot.text
+      && pendingFiles.length === snapshot.files.length
+      && pendingFiles.every(function (file, index) {
+        const original = snapshot.files[index];
+        return file === original || (file.name === original.name && file.size === original.size && file.lastModified === original.lastModified);
+      });
+    if (!draftMatches) {
+      retryRequest = null;
+      showToast("Your draft changed after the failure. Use Send to submit the edited version.", false);
+      return;
+    }
+    retryRequest = null;
+    activeId = snapshot.conversationId;
+    updateMode(snapshot.mode);
+    sendMessage(snapshot);
+  }
+
+  async function sendMessage(retrySnapshot) {
     if (busy) return;
-    const text = elements.prompt.value.trim();
-    if (!text && !pendingFiles.length) return;
-    const conversation = currentConversation() || createConversation();
+    const retrying = Boolean(retrySnapshot);
+    const text = retrying ? retrySnapshot.text : elements.prompt.value.trim();
+    const filesToSend = retrying ? retrySnapshot.files.slice() : pendingFiles.slice();
+    if (!text && !filesToSend.length) return;
+    if (!retrying) retryRequest = null;
+    const conversation = (retrying && conversations.find(function (item) { return item.id === retrySnapshot.conversationId; }))
+      || currentConversation()
+      || createConversation();
+    const requestMode = retrying ? retrySnapshot.mode : mode;
     const userMessage = text || "Please review the attached file and summarize its biological content.";
-    const history = conversation.messages.filter(function (item) { return item.role === "user" || item.role === "assistant"; }).slice(-12).map(function (item) {
-      return { role: item.role, content: item.content };
-    });
-    const filesToSend = pendingFiles.slice();
-    const requestSettings = Object.assign({}, preferences);
+    const history = retrying
+      ? retrySnapshot.history.map(function (item) { return { role: item.role, content: item.content }; })
+      : conversation.messages.filter(function (item) { return item.role === "user" || item.role === "assistant"; }).slice(-12).map(function (item) {
+          return { role: item.role, content: item.content };
+        });
+    const requestSettings = retrying ? Object.assign({}, retrySnapshot.settings) : Object.assign({}, preferences);
     const fileNames = filesToSend.map(function (file) { return file.name; });
-    const submittedMessage = { role: "user", content: userMessage, mode: mode, files: fileNames };
+    const submittedMessage = { role: "user", content: userMessage, mode: requestMode, files: fileNames };
     conversation.messages.push(submittedMessage);
     if (conversation.messages.length === 1) conversation.title = truncate(userMessage, 54);
     conversation.updated = Date.now();
@@ -682,13 +838,13 @@
     pendingFiles = []; renderFileChips();
     busy = true; elements.send.disabled = true;
     renderConversationList(); renderMessages();
-    const waiting = loadingMessage(mode === "investigate" ? "Searching papers and mapping evidence" : "Looking across biology sources");
+    const waiting = loadingMessage(requestMode === "investigate" ? "Searching papers and mapping evidence" : "Looking across biology sources");
     const form = new FormData();
     form.append("payload", JSON.stringify({ message: userMessage, history: history, settings: requestSettings }));
     filesToSend.forEach(function (file) { form.append("files", file, file.name); });
     try {
       let response;
-      if (mode === "investigate") {
+      if (requestMode === "investigate") {
         const researchForm = new FormData();
         researchForm.append("claim", userMessage);
         researchForm.append("settings", JSON.stringify(requestSettings));
@@ -697,12 +853,18 @@
       } else {
         response = await fetch("/api/chat", { method: "POST", body: form });
       }
-      if (!response.ok) throw new Error(await readError(response));
+      if (!response.ok) {
+        const failure = await readError(response);
+        const requestError = new Error(failure.message);
+        requestError.status = failure.status;
+        requestError.retryAfter = failure.retryAfter;
+        throw requestError;
+      }
       const data = await response.json();
       waiting.remove();
       conversation.messages.push({
         role: "assistant", content: data.reply || "No response was returned.", citations: data.citations || [],
-        investigation: data.investigation || null, files: data.files || [], mode: mode,
+        investigation: data.investigation || null, files: data.files || [], mode: requestMode,
       });
       conversation.updated = Date.now();
     } catch (error) {
@@ -713,8 +875,22 @@
       resizePrompt();
       pendingFiles = filesToSend;
       renderFileChips();
-      const reason = error && error.message ? error.message : "Check your connection and try again.";
-      showToast("Request failed: " + reason + " Your draft and attachments are restored; no automatic retry was made.", true);
+      const failure = classifyRequestFailure(error);
+      const retrySnapshot = {
+        conversationId: conversation.id,
+        text: text,
+        mode: requestMode,
+        settings: Object.assign({}, requestSettings),
+        files: filesToSend.slice(),
+        history: history.map(function (item) { return { role: item.role, content: item.content }; }),
+      };
+      retryRequest = failure.retryable ? retrySnapshot : null;
+      const message = failure.message + " Your draft and attachments have been restored.";
+      showToast(message, true, failure.retryable ? {
+        label: "Retry",
+        waitSeconds: failure.waitSeconds || 0,
+        onClick: retryLastRequest,
+      } : null);
     } finally {
       busy = false; elements.send.disabled = false;
       persist(); renderConversationList(); renderMessages(); elements.prompt.focus();
