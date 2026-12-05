@@ -323,7 +323,7 @@
     header.className = "investigation-header";
     header.appendChild(textElement("strong", "", "Investigation snapshot"));
     const headerActions = document.createElement("div"); headerActions.className = "investigation-header-actions";
-    headerActions.appendChild(textElement("span", "research-stamp", "Source-linked review"));
+    headerActions.appendChild(textElement("span", "research-stamp", "Evidence receipts"));
     const exportButton = textElement("button", "download-report", "↓ Report");
     exportButton.type = "button"; exportButton.addEventListener("click", function () { downloadReport(report, data.claim); });
     headerActions.appendChild(exportButton); header.appendChild(headerActions);
@@ -340,9 +340,14 @@
     const verdictCard = document.createElement("div");
     verdictCard.className = "verdict-callout " + verdictTone;
     verdictCard.setAttribute("role", "status");
-    verdictCard.appendChild(textElement("strong", "", "Screening verdict · " + (verdict.label || "Inconclusive")));
+    verdictCard.appendChild(textElement("strong", "", "Automated screening · " + (verdict.label || "Inconclusive")));
     verdictCard.appendChild(textElement("p", "", verdict.summary || data.assessment || "Review the candidate sources and study limitations."));
     panel.appendChild(verdictCard);
+    panel.appendChild(textElement(
+      "p",
+      "uncalibrated-note",
+      "Evidence labels are model-proposed. An exact quote match confirms only that the text appears in the abstract; it does not prove that the study supports the claim."
+    ));
 
     const evidence = data.bes || {};
     const stats = document.createElement("div");
@@ -409,7 +414,10 @@
         link.textContent = "[" + (index + 1) + "] " + (article.title || "Untitled source");
         if (articleUrl) { link.href = articleUrl; link.target = "_blank"; link.rel = "noopener noreferrer"; }
         const polarity = article.evidence && article.evidence.polarity || "insufficient";
-        titleRow.append(link, textElement("span", "polarity-badge " + polarity, polarity));
+        const polarityLabel = { supporting: "Potential support", contradicting: "Potential conflict", insufficient: "Insufficient" }[polarity] || "Insufficient";
+        const polarityBadge = textElement("span", "polarity-badge " + polarity, polarityLabel);
+        polarityBadge.title = "Automated abstract-level classification; verify against the paper.";
+        titleRow.append(link, polarityBadge);
         card.appendChild(titleRow);
         const meta = [article.year, article.journal, (article.source_catalogs || []).join(" · ")].filter(Boolean).join(" · ");
         card.appendChild(textElement("p", "evidence-meta", meta || "Metadata only"));
@@ -421,6 +429,28 @@
         card.appendChild(textElement("p", "evidence-meta", publicationTypeText));
         card.appendChild(textElement("p", "", article.evidence && article.evidence.finding_summary || "No finding summary available."));
         const context = article.evidence || {};
+        const quoteDetails = document.createElement("details");
+        quoteDetails.className = "evidence-quote";
+        const receiptStatus = context.source_quote_status || "not_recorded";
+        const quoteMatched = receiptStatus === "exact_abstract_match" && String(context.source_quote || "").trim();
+        const quoteHeading = document.createElement("summary");
+        quoteHeading.textContent = quoteMatched ? "Text receipt · exact abstract match"
+          : receiptStatus === "no_abstract" ? "Text receipt · abstract unavailable"
+          : receiptStatus === "no_exact_match" ? "Text receipt · no exact passage matched"
+          : "Text receipt · not recorded for this saved result";
+        quoteDetails.appendChild(quoteHeading);
+        if (quoteMatched) {
+          quoteDetails.appendChild(textElement("blockquote", "evidence-quote-text", "“" + context.source_quote + "”"));
+          quoteDetails.appendChild(textElement("p", "evidence-quote-boundary", "Copied from the retrieved abstract. A text match does not establish that it supports the claim."));
+        } else {
+          const receiptNote = receiptStatus === "no_abstract"
+            ? "No abstract text was available to create a passage receipt."
+            : receiptStatus === "no_exact_match"
+              ? "No sufficiently long exact passage matched. This record is treated as insufficient evidence."
+              : "This result predates passage receipts; review the source directly.";
+          quoteDetails.appendChild(textElement("p", "evidence-quote-boundary", receiptNote));
+        }
+        card.appendChild(quoteDetails);
         const contextDetails = document.createElement("details");
         contextDetails.className = "evidence-context";
         const contextHeading = document.createElement("summary");
@@ -633,7 +663,8 @@
     const filesToSend = pendingFiles.slice();
     const requestSettings = Object.assign({}, preferences);
     const fileNames = filesToSend.map(function (file) { return file.name; });
-    conversation.messages.push({ role: "user", content: userMessage, mode: mode, files: fileNames });
+    const submittedMessage = { role: "user", content: userMessage, mode: mode, files: fileNames };
+    conversation.messages.push(submittedMessage);
     if (conversation.messages.length === 1) conversation.title = truncate(userMessage, 54);
     conversation.updated = Date.now();
     activeId = conversation.id;
@@ -666,7 +697,14 @@
       conversation.updated = Date.now();
     } catch (error) {
       waiting.remove();
-      conversation.messages.push({ role: "assistant", content: "I couldn’t complete that request. " + (error && error.message ? error.message : "Check your connection and try again."), error: true });
+      const failedMessageIndex = conversation.messages.indexOf(submittedMessage);
+      if (failedMessageIndex >= 0) conversation.messages.splice(failedMessageIndex, 1);
+      elements.prompt.value = text;
+      resizePrompt();
+      pendingFiles = filesToSend;
+      renderFileChips();
+      const reason = error && error.message ? error.message : "Check your connection and try again.";
+      showToast("Request failed: " + reason + " Your draft and attachments are restored; no automatic retry was made.", true);
     } finally {
       busy = false; elements.send.disabled = false;
       persist(); renderConversationList(); renderMessages(); elements.prompt.focus();
@@ -711,15 +749,18 @@
       const response = await fetch("/api/health");
       const data = await response.json();
       if (data.ai_configured) {
-        elements.connectionLabel.textContent = "Gemini key set";
+        elements.connectionLabel.textContent = "AI configured";
+        elements.connectionLabel.title = "Provider credentials are configured; this health check does not test current quota or live model availability.";
         elements.connectionDot.className = "connection-dot ready";
       } else {
-        elements.connectionLabel.textContent = "Gemini setup needed";
+        elements.connectionLabel.textContent = "AI setup needed";
+        elements.connectionLabel.title = "No AI provider is configured for this service.";
         elements.connectionDot.className = "connection-dot error";
       }
       updateModelLabel();
     } catch (_error) {
-      elements.connectionLabel.textContent = "Offline";
+      elements.connectionLabel.textContent = "Service unreachable";
+      elements.connectionLabel.title = "BioDetective could not reach its health endpoint. A previously downloaded conference snapshot can still be opened.";
       elements.connectionDot.className = "connection-dot error";
     }
   }
