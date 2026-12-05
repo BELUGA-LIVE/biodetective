@@ -10,7 +10,7 @@ from pathlib import PurePath, PureWindowsPath
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response\nimport httpx
 from fastapi.staticfiles import StaticFiles
 from .cloud_ai import APIError
 from starlette.concurrency import run_in_threadpool
@@ -62,14 +62,83 @@ async def limit_api_requests(request: Request, call_next):
 
 @app.middleware("http")
 async def route_legacy_public_traffic(request: Request, call_next):
-    """Forward the former Singapore service to the working Oregon deployment."""
+    """Keep the former Singapore URL working while routing public traffic to Oregon."""
+    host = (request.url.hostname or "").lower()
+    path = request.url.path
     method = request.method.upper()
+
+    if host == LEGACY_HOST and path.startswith("/api/") and path != "/api/health":
+        target = f"{PUBLIC_ORIGIN}{path}"
+        if request.url.query:
+            target = f"{target}?{request.url.query}"
+        hop_by_hop = {
+            "connection",
+            "content-length",
+            "host",
+            "keep-alive",
+            "proxy-authenticate",
+            "proxy-authorization",
+            "te",
+            "trailer",
+            "transfer-encoding",
+            "upgrade",
+        }
+        request_headers = {
+            name: value
+            for name, value in request.headers.items()
+            if name.lower() not in hop_by_hop
+        }
+        try:
+            async with httpx.AsyncClient(
+                timeout=httpx.Timeout(120.0, connect=10.0),
+                follow_redirects=False,
+            ) as client:
+                upstream = await client.request(
+                    method,
+                    target,
+                    content=await request.body(),
+                    headers=request_headers,
+                )
+        except httpx.TimeoutException:
+            return JSONResponse(
+                status_code=504,
+                content={
+                    "detail": (
+                        "The Oregon BioDetective service did not respond in time. "
+                        "Check your chat history before retrying; the request may have completed."
+                    )
+                },
+                headers={"Cache-Control": "no-store"},
+            )
+        except httpx.RequestError:
+            return JSONResponse(
+                status_code=503,
+                content={
+                    "detail": (
+                        "BioDetective could not connect to its Oregon service. "
+                        "Your draft is preserved; please retry shortly."
+                    )
+                },
+                headers={"Cache-Control": "no-store", "Retry-After": "5"},
+            )
+
+        response_headers = {
+            name: upstream.headers[name]
+            for name in ("content-type", "cache-control", "retry-after")
+            if name in upstream.headers
+        }
+        return Response(
+            content=upstream.content,
+            status_code=upstream.status_code,
+            headers=response_headers,
+        )
+
     if (
-        (request.url.hostname or "").lower() == LEGACY_HOST
+        host == LEGACY_HOST
         and method in {"GET", "HEAD"}
-        and request.url.path != "/api/health"
+        and path != "/api/health"
     ):
-        target = f"{PUBLIC_ORIGIN}{request.url.path}"
+        target = f"{PUBLIC_ORIGIN}{path}"
         if request.url.query:
             target = f"{target}?{request.url.query}"
         return RedirectResponse(
