@@ -341,7 +341,7 @@ def _api_error(exc: Exception) -> HTTPException:
         if status == 429:
             return HTTPException(
                 status_code=429,
-                detail="Gemini reached a request or usage quota. Check the active model's limits in Google AI Studio; free-tier quotas are limited and may reset later.",
+                detail="Gemini's current usage quota has been reached. This is a provider usage limit, not a connection failure. Wait for the quota to reset or check whether another configured model has available quota.",
             )
         if status in {401, 403} or "api key not valid" in message or "api_key_invalid" in message:
             return HTTPException(status_code=503, detail="Google Gemini rejected the API key or this project's access. Recheck GEMINI_API_KEY and model access in Google AI Studio.")
@@ -368,7 +368,7 @@ def _api_error(exc: Exception) -> HTTPException:
             if status == 503 and ("high demand" in message or "overloaded" in message):
                 return HTTPException(
                     status_code=503,
-                    detail="Google Gemini reports high demand across the selected model and its faster fallbacks. The key is configured; retry shortly or choose another model in Settings.",
+                    detail="Google Gemini is temporarily overloaded across the selected model and its fallbacks. Wait briefly, then try again.",
                 )
             return HTTPException(status_code=502, detail="Google Gemini is temporarily unavailable. Please try again shortly.")
         return HTTPException(status_code=502, detail="Google Gemini returned an error. Please try again.")
@@ -379,7 +379,7 @@ def _api_error(exc: Exception) -> HTTPException:
         if type(current).__name__ in {"ConnectError", "ConnectTimeout", "NetworkError", "TimeoutException"}:
             return HTTPException(
                 status_code=503,
-                detail="BioDetective cannot reach Google Gemini from this server. Check internet access, firewall or proxy settings, and any network restrictions, then retry.",
+                detail="BioDetective could not get a response from Google Gemini. Check the server connection and try again shortly; if this keeps happening, contact the site administrator.",
             )
         current = current.__cause__ or current.__context__
     return HTTPException(status_code=502, detail="BioDetective could not complete this request. Please try again.")
